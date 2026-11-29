@@ -729,7 +729,7 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
       <button class="pcard" id="openPersona"><span class="pcIcon">✦</span><span class="pcText"><b>الشخصية</b><span class="pcSub">٨ سلايدرز على مزاجك: الأسلوب، الدفا، الحماس، الجدل، التنسيق، الإيموجيز، العشوائية</span></span><span class="chev">‹</span></button>
       <select class="fld" id="modelPick" style="display:none"></select>
       <button class="prow linkrow" id="openModel"><span>النموذج 🤖 <span class="small" style="color:var(--muted);font-weight:400">(يدوي دايمًا، والاحتياط تلقائي)</span></span><span class="pval" id="modelCur" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px">-</span></button>
-      <div class="small" style="color:var(--muted)">لو النموذج المختار خلص أو فشل، عنان بيكمّل على السلسلة: نماذج جوجل الباقية ← Groq ← NVIDIA ← OpenRouter ← Cohere ← Z.ai ← SambaNova (اللي ليها مفاتيح)، وبيوريك مين رد تحت كل رسالة.</div>
+      <div class="small" style="color:var(--muted)">لو النموذج المختار خلص أو فشل، عنان بيكمّل على السلسلة: نماذج جوجل الباقية ← Groq ← NVIDIA ← OpenRouter ← Cohere ← Z.ai ← SambaNova ← TokenRouter (اللي ليها مفاتيح)، وبيوريك مين رد تحت كل رسالة.</div>
       <div class="prow"><span>عنان يفتتح الكلام أحيانًا 🙋</span><button class="tgl" id="tglCallbacks"></button></div>
     </div>
     <div class="sect">الخصوصية</div>
@@ -996,6 +996,8 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
 "use strict";
 /* ================= IndexedDB layer ================= */
 const DB_NAME="rafiq-db", DB_VER=1;
+/* v34: رقم الإصدار الظاهر في آخر الإعدادات — لازم يطابق اسم الكاش في sw.js (anan-v34) */
+const APP_VER="v34";
 let db=null;
 function openDB(){return new Promise((res,rej)=>{
   const r=indexedDB.open(DB_NAME,DB_VER);
@@ -1067,9 +1069,11 @@ const PROVIDERS={
   {id:"glm-4.6v-flash",ctx:131072,vision:1,desc:"GLM بيفهم صور"}]},
  sambanova:{name:"SambaNova",kind:"openai",base:"https://api.sambanova.ai/v1",keyName:"sambanovaKey",reset:"unknown",models:[
   {id:"gpt-oss-120b",ctx:131072,rpd:20,desc:"احتياطي الطوارئ — حصة صغيرة بس ثابتة"},
-  {id:"gemma-4-31B-it",ctx:131072,rpd:20,vision:1,desc:"Gemma على SambaNova — طوارئ"}]}
+  {id:"gemma-4-31B-it",ctx:131072,rpd:20,vision:1,desc:"Gemma على SambaNova — طوارئ"}]},
+ tokenrouter:{name:"TokenRouter",kind:"openai",base:"https://api.tokenrouter.com/v1",keyName:"tokenrouterKey",reset:"unknown",models:[
+  {id:"deepseek/deepseek-v4.1-flash-1017-free",ctx:131072,desc:"مجاني بس سعته محدودة وثباته مش مضمون — الحد الأقصى للسياق مش معلن"}]}
 };
-const CHAIN_ORDER=["google","groq","nvidia","openrouter","cohere","zai","sambanova"];
+const CHAIN_ORDER=["google","groq","nvidia","openrouter","cohere","zai","sambanova","tokenrouter"];
 function allModels(){const a=[];for(const p of CHAIN_ORDER)for(const m of PROVIDERS[p].models)a.push({prov:p,...m});return a}
 function findModel(id){for(const p of CHAIN_ORDER){const m=PROVIDERS[p].models.find(x=>x.id===id);if(m)return{prov:p,...m}}return null}
 const MODELS=PROVIDERS.google.models.map(m=>({id:m.id,name:m.id.startsWith("gemma")?("Gemma "+m.id.split("-")[1]+" "+m.id.split("-")[2].toUpperCase()):("Gemini "+m.id.split("-").slice(1).join(" ").replace(/\b\w/g,c=>c.toUpperCase())),desc:m.desc,rpm:30,rpd:m.rpd||14400,ctx:m.ctx}));
@@ -5021,6 +5025,11 @@ function initSetTabs(){
     b.onclick=()=>selectSetTab(id);
     rowsEl.appendChild(b);
   }
+  const verEl=document.createElement("div");
+  verEl.id="appVer";
+  verEl.style.cssText="text-align:center;color:var(--muted);padding:16px 16px 26px;opacity:.8;font-size:12.5px;letter-spacing:.3px";
+  verEl.textContent="عنان "+APP_VER;
+  home.appendChild(verEl);
   fillModelsTab();
 }
 function selectSetTab(id,fromPop){
@@ -5036,7 +5045,7 @@ function selectSetTab(id,fromPop){
   if(id==="usage")renderUsageTab();
 }
 function goSetHome(){selectSetTab("home")}
-const PROV_KEY_HINTS={groq:"console.groq.com ← مجاني بلا بطاقة",nvidia:"build.nvidia.com ← مجاني بلا بطاقة",openrouter:"openrouter.ai/keys ← مجاني بلا بطاقة",cohere:"dashboard.cohere.com ← Trial مجاني",zai:"z.ai ← مجاني بلا بطاقة",sambanova:"cloud.sambanova.ai ← مجاني"};
+const PROV_KEY_HINTS={groq:"console.groq.com ← مجاني بلا بطاقة",nvidia:"build.nvidia.com ← مجاني بلا بطاقة",openrouter:"openrouter.ai/keys ← مجاني بلا بطاقة",cohere:"dashboard.cohere.com ← Trial مجاني",zai:"z.ai ← مجاني بلا بطاقة",sambanova:"cloud.sambanova.ai ← مجاني",tokenrouter:"tokenrouter.com ← مجاني بس سعة محدودة"};
 async function fillModelsTab(){
   const g=$("provKeysGroup");if(!g)return;
   g.innerHTML="";

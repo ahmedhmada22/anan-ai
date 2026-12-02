@@ -1011,7 +1011,7 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
 /* ================= IndexedDB layer ================= */
 const DB_NAME="rafiq-db", DB_VER=1;
 /* v35: رقم الإصدار الظاهر في آخر الإعدادات — لازم يطابق اسم الكاش في sw.js (anan-v35) */
-const APP_VER="v39";
+const APP_VER="v40";
 let db=null;
 function openDB(){return new Promise((res,rej)=>{
   const r=indexedDB.open(DB_NAME,DB_VER);
@@ -3502,7 +3502,10 @@ async function runReply(conv,histMsgs,userText){
     am.partial=true;try{await putItem("msgs",am)}catch(_){}
   };
   state.flushFn=()=>flush(true);
+  let finalized=false;
+  const killPaint=()=>{finalized=true;if(paintTimer){clearTimeout(paintTimer);paintTimer=null}};
   const paint=force=>{
+    if(finalized)return;
     if(state.convId!==conv.id)return;
     if(!started||!bubbleEl||!bubbleEl.isConnected){
       bubbleEl=document.querySelector(`.msg[data-id="${am.id}"] .bubble`);
@@ -3519,8 +3522,8 @@ async function runReply(conv,histMsgs,userText){
     const b=$("msgs");
     if(b.scrollHeight-b.scrollTop-b.clientHeight>140){$("jumpBtn").style.display="block";$("jumpBtn").textContent="⬇ آخر الرسايل";nearBottom=false}
   };
-  const finalRow=()=>{if(state.convId!==conv.id)return;const row=document.querySelector(`.msg[data-id="${am.id}"]`);if(row)row.outerHTML=bubbleHTML(am);else appendMsg(am)};
-  const cleanupPartial=()=>{const row=document.querySelector(`.msg[data-id="${am.id}"]`);if(row)row.remove();delete state.msgIndex[am.id]};
+  const finalRow=()=>{killPaint();if(state.convId!==conv.id)return;const row=document.querySelector(`.msg[data-id="${am.id}"]`);if(row)row.outerHTML=bubbleHTML(am);else appendMsg(am)};
+  const cleanupPartial=()=>{killPaint();const row=document.querySelector(`.msg[data-id="${am.id}"]`);if(row)row.remove();delete state.msgIndex[am.id]};
   try{
     /* v29: الاسترجاع بيشتغل بالتوازي مع باقي التجهيز، بميزانية 22ث، ومن غير انتظار إجباري */
     let recallP=null,recallCtl=null;
@@ -4557,8 +4560,8 @@ function legible(hex,bg){
 }
 function castChars(conv){return ((conv&&conv.cast)||[]).filter(x=>!x.me&&x.name)}
 function castMe(conv){return ((conv&&conv.cast)||[]).find(x=>x.me)||null}
-/* v32: لعب الأدوار من غير طبقة المتحدثين/الألوان/الراوي: الدور بيمشي على إعداده هو بس. بيانات cast القديمة محفوظة في المحادثات ومش بتتستخدم */
-function castOn(conv){return false}
+/* v40: رجعنا طبقة ألوان المتحدثين في لعب الأدوار بطلب المستخدم — طبقة عرض بس، النص المتخزن زي ما هو */
+function castOn(conv){return rpConv(conv)}
 /* v31: مُطبِّع محلي لصيغة المشهد: بيصلّح أشكال الأسماء الشايعة (**اسم**: / [اسم] / اسم - / اسم (حركة): / الاسم الأول بس) من غير ما يغيّر الكلام */
 function castIndex(conv){
   return ((conv&&conv.cast)||[]).filter(x=>x.name).map(c=>({n:normAr(c.name),c}));
@@ -4576,7 +4579,8 @@ function castNormalize(text,conv){
     const m=ln.match(CAST_LN);if(!m)return ln;
     const h=castMatch(idx,m[1]);if(!h)return ln;
     const act=m[2]&&m[2].trim()?("*"+m[2].trim()+"* "):"";
-    return h.c.name+": "+act+m[3].replace(/^\*{1,2}\s*(?=\S)/,m3=>m3);
+    const em=(ln.match(/^\s*((?:\p{Extended_Pictographic}\uFE0F?\u200D?)+\s*)/u)||[])[1]||"";
+    return em+h.c.name+": "+act+m[3].replace(/^\*{1,2}\s*(?=\S)/,m3=>m3);
   }).join("\n");
 }
 function castCheck(text,conv){
@@ -4604,7 +4608,7 @@ function castRender(text,conv){
     const mm=ln.match(/^\s*[*_]{0,2}\s*([^:：\n*_]{1,24}?)\s*[*_]{0,2}\s*[:：]\s*(.*)$/);
     let hit=null;
     if(mm){const nn=normAr(mm[1]);hit=idx.find(x=>x.n===nn)||null}
-    if(hit){cur={c:hit.c,lines:[mm[2]]};blocks.push(cur)}
+    if(hit){const em2=(mm[1].match(/^((?:\p{Extended_Pictographic}\uFE0F?\u200D?)+\s*)/u)||[])[1]||"";cur={c:hit.c,em:em2,lines:[mm[2]]};blocks.push(cur)}
     else if(cur)cur.lines.push(ln);
     else{cur={c:null,lines:[ln]};blocks.push(cur)}
   }
@@ -4612,7 +4616,7 @@ function castRender(text,conv){
     const body=b.lines.join("\n").replace(/^\n+|\n+$/g,"");
     if(!b.c)return mdRender(body);
     const col=legible(b.c.color,bg);
-    return '<div class="spkblk" style="color:'+col+'">'+mdRender("**"+b.c.name+":** "+body)+'</div>';
+    return '<div class="spkblk" style="color:'+col+'">'+mdRender("**"+(b.em||"")+b.c.name+":** "+body)+'</div>';
   }).join("");
 }
 function castUserStyle(conv){

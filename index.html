@@ -134,15 +134,18 @@ body.wa .daysep{background:#1f2c34;color:#8696a0;border-radius:8px}
   background:var(--bg);
 }
 #compill{
-  flex:1;min-width:0;display:flex;gap:2px;align-items:flex-end;
-  background:var(--card);border:1px solid var(--border);border-radius:28px;
-  padding:5px 8px;
+  flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;
+  background:var(--card);border:1px solid var(--border);border-radius:22px;
+  padding:6px 8px 5px;
 }
 #input{
-  flex:1;min-width:0;resize:none;border:none;background:transparent;color:var(--text);
-  padding:9px 6px;font:inherit;font-size:var(--msgfont,16.5px);
+  flex:none;width:100%;min-width:0;resize:none;border:none;background:transparent;color:var(--text);
+  padding:7px 8px 2px;font:inherit;font-size:var(--msgfont,16.5px);
   max-height:150px;line-height:1.55;outline:none;
 }
+#crow{flex:none;display:flex;align-items:center;gap:2px;min-height:36px}
+#crow .grow{flex:1;min-width:0}
+#crow .cbtn,#crow #sendBtn{margin-bottom:0}
 #input::placeholder{color:var(--muted)}
 .cbtn{
   flex:none;width:36px;height:36px;display:flex;align-items:center;justify-content:center;
@@ -558,6 +561,8 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
   </div>
   <div id="composer">
     <div id="compill">
+      <textarea id="input" rows="1" placeholder="اكتب رسالتك…"></textarea>
+      <div id="crow">
       <button class="cbtn" id="webTgl" role="switch" aria-checked="false" aria-label="دوّر على النت للرسالة دي بس" title="دوّر على النت للرسالة دي بس">
         <svg class="wglobe" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.9 5.7 3.9 9s-1.4 6.4-3.9 9c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z"/></svg>
         <span class="wtrack"><span class="wknob"></span></span>
@@ -565,13 +570,14 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
       <button class="cbtn" id="attachBtn" aria-label="إرفاق صورة">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l8.57-8.57A4 4 0 1118 8.84l-8.59 8.57a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
       </button>
-      <textarea id="input" rows="1" placeholder="اكتب رسالتك…"></textarea>
+        <span class="grow"></span>
       <button class="cbtn" id="micBtn" aria-label="إدخال صوتي" style="display:none">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0"/><path d="M12 19v3"/></svg>
       </button>
       <button id="sendBtn" aria-label="إرسال">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
       </button>
+      </div>
     </div>
   </div>
 </div>
@@ -765,9 +771,11 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
       <button class="prow linkrow" id="shareBackupBtn" style="display:none"><span>إرسال النسخة الاحتياطية (جيميل / درايف)</span><span class="chev">‹</span></button>
       <button class="prow linkrow" id="importBtn"><span>استعادة نسخة احتياطية</span><span class="chev">‹</span></button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+      <div class="prow"><span>نسخة يومية على الجهاز 📥<br><span class="small" style="color:var(--muted);font-weight:400">مرة واحدة كل يوم، باسم فيه التاريخ. لو التطبيق مقفول وقت نص الليل بتنزل أول ما تفتحه في يوم جديد. المتصفح ممكن يمنع التنزيل التلقائي — ساعتها نزّلها بإيدك من الزر فوق. <span id="dailyBackupState"></span></span></span><button class="tgl" id="tglDailyBackup"></button></div>
+      <div class="prow" id="persistRow"><span>حماية البيانات من المسح 🛡<br><span class="small" style="color:var(--muted);font-weight:400" id="persistState">بنتأكد من المتصفح…</span></span><button class="bigbtn" style="width:auto;padding:8px 14px;margin:0;display:none" id="persistBtn">اطلب تاني</button></div>
       <button class="prow linkrow" id="wipeBtn"><span style="color:var(--danger)">مسح كل البيانات من الجهاز</span></button>
     </div>
-    <div class="small" style="padding:0 16px">النسخة الاحتياطية بتشمل المحادثات والذاكرة والإعدادات، من غير مفتاح API.</div>
+    <div class="small" style="padding:0 16px">النسخة الاحتياطية بقت تشمل المحادثات والذاكرة والإعدادات <b>ومفاتيحك</b> (جوجل والمزودين والبحث). خلي الملف في مكان آمن ومتبعتوش لحد.</div>
     <div class="sect">ربط الجيميل</div>
     <div class="pgroup">
       <div style="padding:10px 16px">
@@ -974,7 +982,8 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
         <text x="100" y="24" direction="ltr" font-family="'Noto Serif',Georgia,serif" font-size="13.5" letter-spacing="3" fill="#c9a86a">AI</text>
         <path d="M30 30 C 40 34.5, 60 34.5, 78 31 C 92 28.5, 104 27, 116 28.5" stroke="#c9a86a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
       </svg>
-    <h1>أهلاً بيك في عنان</h1>
+    <h1 id="obTitle">أهلاً بيك في عنان</h1>
+    <div class="small" id="obData" style="display:none;margin:0 0 12px;color:var(--text)"></div>
     <p>عشان التطبيق يشتغل مجانًا وبشكل شخصي بالكامل، هو بيستخدم مفتاح API مجاني من Google AI Studio بيكون بتاعك إنت. المفتاح بيتخزن على موبايلك بس، ومبيتبعتش لأي سيرفر غير سيرفر جوجل نفسه وقت المحادثة.</p>
     <ol>
       <li>افتح الموقع ده من المتصفح: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></li>
@@ -996,8 +1005,8 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
 "use strict";
 /* ================= IndexedDB layer ================= */
 const DB_NAME="rafiq-db", DB_VER=1;
-/* v34: رقم الإصدار الظاهر في آخر الإعدادات — لازم يطابق اسم الكاش في sw.js (anan-v34) */
-const APP_VER="v34";
+/* v35: رقم الإصدار الظاهر في آخر الإعدادات — لازم يطابق اسم الكاش في sw.js (anan-v35) */
+const APP_VER="v35";
 let db=null;
 function openDB(){return new Promise((res,rej)=>{
   const r=indexedDB.open(DB_NAME,DB_VER);
@@ -3940,15 +3949,13 @@ $("wipeFacts").onclick=async()=>{
 };
 /* ================= backup ================= */
 async function buildBackup(){
-  return {app:"anan-ai",version:2,exportedAt:new Date().toISOString(),
-    convs:await allStore("convs"),msgs:await allStore("msgs"),facts:await allStore("facts"),prefs:prefs};
+  return {app:"anan-ai",version:3,exportedAt:new Date().toISOString(),
+    convs:await allStore("convs"),msgs:await allStore("msgs"),facts:await allStore("facts"),prefs:prefs,
+    keys:{google:state.key||"",providers:Object.assign({},state.provKeys||{}),
+      search:Object.assign({},state.searchKeys||{}),proxy:state.proxyUrl||""}};
 }
 $("exportBtn").onclick=async()=>{
-  const data=await buildBackup();
-  const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-  a.download="anan-backup-"+localDay()+".json";document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  await downloadBackup();
   toast("النسخة الاحتياطية اتنزلت ✦");
 };
 if(navigator.canShare){
@@ -3961,7 +3968,7 @@ $("shareBackupBtn").onclick=async()=>{
   const data=await buildBackup();
   const file=new File([JSON.stringify(data,null,1)],"anan-backup-"+localDay()+".json",{type:"application/json"});
   try{
-    await navigator.share({files:[file],title:"نسخة احتياطية من أنان",text:"النسخة الاحتياطية الكاملة من أنان (محادثات + ذاكرة + إعدادات)."});
+    await navigator.share({files:[file],title:"نسخة احتياطية من أنان",text:"النسخة الاحتياطية الكاملة من أنان (محادثات + ذاكرة + إعدادات + مفاتيح). خليها في مكان آمن."});
   }catch(e){if(e&&e.name!=="AbortError")toast("المشاركة متاحهاش هنا — نزّل النسخة وابعتها يدويًا")}
 };
 /* ================= gmail link (backup to his own inbox) ================= */
@@ -4002,7 +4009,7 @@ function b64url(str){return strB64(str).replace(/\+/g,"-").replace(/\//g,"_").re
 function rfc2047(str){return "=?UTF-8?B?"+strB64(str)+"?="}
 function buildGmailMime(to,filename,jsonText){
   const boundary="anan_"+Date.now().toString(36);
-  const bodyTxt="النسخة الاحتياطية الكاملة من أنان (محادثات + ذاكرة + إعدادات). الملف مرفق.\nعشان ترجّعها: من إعدادات أنان ← استعادة نسخة احتياطية ← اختار الملف ده.";
+  const bodyTxt="النسخة الاحتياطية الكاملة من أنان (محادثات + ذاكرة + إعدادات + مفاتيح). الملف مرفق.\nالمهم: الملف ده فيه مفاتيحك (جوجل والمزودين والبحث) — خليه في مكان آمن ومتبعتوش لحد.\nعشان ترجّعها: من إعدادات أنان ← البيانات ← استعادة نسخة احتياطية ← اختار الملف ده.";
   return [
     "To: "+to,
     "Subject: "+rfc2047("نسخة احتياطية من أنان — "+localDay()),
@@ -4077,6 +4084,20 @@ $("importFile").addEventListener("change",async e=>{
     prefs=Object.assign({},DEFAULT_PREFS,data.prefs);
     prefs.persona=Object.assign({},DEFAULT_PREFS.persona,data.prefs.persona||{});
     await savePrefs();
+  }
+  /* v35: رجوع المفاتيح لو النسخة فيها (النسخ القديمة مفيهاش، وبنسبها زي ما هي) */
+  const K=(data.keys&&typeof data.keys==="object")?data.keys:null;
+  if(K){
+    state.provKeys=state.provKeys||{};
+    if(typeof K.google==="string"&&K.google){await kvSet("apiKey",K.google);state.key=K.google}
+    if(K.providers&&typeof K.providers==="object"){
+      for(const p of CHAIN_ORDER){const kn=PROVIDERS[p].keyName;if(!kn||kn==="apiKey")continue;
+        const v=K.providers[p];if(typeof v==="string"&&v){await kvSet(kn,v);state.provKeys[p]=v}}
+    }
+    if(K.search&&typeof K.search==="object"){
+      const sk=Object.assign({},state.searchKeys||{},K.search);await kvSet("searchKeysV1",sk);state.searchKeys=sk;
+    }
+    if(typeof K.proxy==="string"&&K.proxy){await kvSet("proxyUrlV1",K.proxy);state.proxyUrl=K.proxy}
   }
   location.reload();
 });
@@ -4160,6 +4181,10 @@ async function fillSettings(){
     if(gmailTok&&Date.now()<gmailTokExp)$("gmailState").textContent="متصل ✓";
     else{$("gmailState").textContent="بيحاول يتصل…";gmailGetToken(false).then(()=>{$("gmailState").textContent="متصل ✓"}).catch(()=>{$("gmailState").textContent="محتاج تأكيد — دوس ربط الجيميل"})}
   }
+  refreshDailyBackupState();
+  const tdb=$("tglDailyBackup");
+  if(tdb)tdb.onclick=()=>{prefs.dailyFileBackup=!(prefs.dailyFileBackup!==false);savePrefs();refreshDailyBackupState();
+    toast(prefs.dailyFileBackup!==false?"النسخة اليومية شغالة — مرة كل يوم على جهازك 📥":"النسخة اليومية اتقفلت")};
   const tab=$("tglAutoBackup");tab.classList.toggle("on",!!prefs.autoBackup);
   $("autoBackupFreqRow").style.display=prefs.autoBackup?"":"none";
   tab.onclick=()=>{
@@ -5043,6 +5068,7 @@ function selectSetTab(id,fromPop){
   const pg=$("settingsPage").querySelector(".pgbody");if(pg)pg.scrollTop=0;
   const cb=$("closeSettings");if(cb)cb.setAttribute("aria-label",id==="home"?"قفل الإعدادات":"رجوع");
   if(id==="usage")renderUsageTab();
+  if(id==="data")refreshPersistUI();
 }
 function goSetHome(){selectSetTab("home")}
 const PROV_KEY_HINTS={groq:"console.groq.com ← مجاني بلا بطاقة",nvidia:"build.nvidia.com ← مجاني بلا بطاقة",openrouter:"openrouter.ai/keys ← مجاني بلا بطاقة",cohere:"dashboard.cohere.com ← Trial مجاني",zai:"z.ai ← مجاني بلا بطاقة",sambanova:"cloud.sambanova.ai ← مجاني",tokenrouter:"tokenrouter.com ← مجاني بس سعة محدودة"};
@@ -5457,6 +5483,71 @@ $("saveKeyBtn").onclick=async()=>{
   }
   $("saveKeyBtn").disabled=false;$("saveKeyBtn").textContent="حفظ والبدء";
 };
+/* ================= v35: نسخة يومية على الجهاز ================= */
+async function downloadBackup(){
+  const data=await buildBackup();
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="anan-backup-"+localDay()+".json";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+async function dailyBackupCheck(auto){
+  try{
+    if(prefs.dailyFileBackup===false)return false;
+    if(!state.key)return false;
+    if(!((state.convs&&state.convs.length)||(state.facts&&state.facts.length)))return false;
+    const t=localDay();
+    if(prefs.lastFileBackupDay===t)return false;
+    await downloadBackup();
+    prefs.lastFileBackupDay=t;await savePrefs();
+    try{refreshDailyBackupState()}catch(_){}
+    if(auto)toast("📥 نسخة اليوم نزلت على الجهاز — لو مش لاقيها في التنزيلات، نزّلها من الإعدادات ← البيانات");
+    return true;
+  }catch(e){return false}
+}
+function refreshDailyBackupState(){
+  const el=$("dailyBackupState");if(!el)return;
+  const d=prefs.lastFileBackupDay;
+  el.textContent=d?("آخر نسخة اتنزلت: "+d):"لسه مفيش نسخة اتنزلت من التطبيق.";
+  const tg=$("tglDailyBackup");if(tg){const on=prefs.dailyFileBackup!==false;tg.classList.toggle("on",on);tg.setAttribute("aria-checked",on?"true":"false")}
+}
+let _midnightT=null;
+function scheduleMidnightBackup(){
+  try{clearTimeout(_midnightT)}catch(_){}
+  const now=new Date();
+  const nxt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,5,0);
+  const ms=Math.max(1000,nxt.getTime()-now.getTime());
+  _midnightT=setTimeout(async()=>{try{await dailyBackupCheck(true)}catch(_){};scheduleMidnightBackup()},ms);
+  return ms;
+}
+/* ================= v35: تخزين دائم (طلب من المتصفح) ================= */
+async function ensurePersist(interactive){
+  const sup=!!(navigator.storage&&navigator.storage.persist);
+  if(!sup)return "unsupported";
+  let already=false;
+  try{if(navigator.storage.persisted)already=await navigator.storage.persisted()}catch(_){}
+  if(already)return "granted";
+  let ok=false;
+  try{ok=await navigator.storage.persist()}catch(_){return "error"}
+  if(ok){if(interactive){try{toast("التخزين الدائم اتفعّل ✓ — المتصفح مش هيمسح بياناتك لوحده")}catch(_){}}}
+  else if(interactive){try{toast("المتصفح رفض التخزين الدائم. جرّب تثبّت التطبيق على الشاشة الرئيسية وبعدين اطلب تاني")}catch(_){}}
+  return ok?"granted":"denied";
+}
+async function refreshPersistUI(){
+  const el=$("persistState"),btn=$("persistBtn");if(!el)return;
+  const sup=!!(navigator.storage&&navigator.storage.persist);
+  if(!sup){el.textContent="المتصفح ده مش بيدعم التخزين الدائم — بياناتك بتفضل زي أي تطبيق ويب عادي.";if(btn)btn.style.display="none";return}
+  let granted=false;
+  try{if(navigator.storage.persisted)granted=await navigator.storage.persisted()}catch(_){}
+  if(granted){el.textContent="التخزين الدائم مفعّل ✓ — المتصفح مش هيمسح بياناتك لوحده لما المساحة تضيق.";if(btn)btn.style.display="none"}
+  else{el.textContent="المتصفح مش مانح التخزين الدائم لحد دلوقتي، فممكن يمسح البيانات لو المساحة ضاقت. ثبّت التطبيق على الشاشة الرئيسية واستخدمه شوية وبعدين دوس «اطلب تاني».";if(btn)btn.style.display=""}
+}
+if($("persistBtn"))$("persistBtn").onclick=async()=>{
+  const b=$("persistBtn");b.disabled=true;
+  await ensurePersist(true);
+  await refreshPersistUI();
+  b.disabled=false;
+};
 /* ================= init ================= */
 (async function init(){
   await openDB();
@@ -5494,7 +5585,20 @@ $("saveKeyBtn").onclick=async()=>{
   delete prefs.persona.fmt;
   if(prefs.persona.creativity===undefined)prefs.persona.creativity=2;
   applyAppearance();state.model=activeModel();
-  if(!state.key)$("onboard").classList.remove("hidden");
+  /* v35: طلب تخزين دائم من المتصفح + شاشة بداية صادقة لو البيانات موجودة والمفتاح ناقص */
+  try{await ensurePersist(false);await refreshPersistUI()}catch(_){}
+  if(!state.key){
+    $("onboard").classList.remove("hidden");
+    try{
+      const _nc=state.convs.length,_nf=state.facts.length;
+      if(_nc||_nf){
+        const t=$("obTitle"),d=$("obData");
+        if(t)t.textContent="بياناتك موجودة — حط المفتاح بس";
+        if(d){d.style.display="block";
+          d.innerHTML="عندك <b>"+arNum(_nc)+"</b> محادثة و<b>"+arNum(_nf)+"</b> حقيقة محفوظة على الجهاز من قبل. مفيش حاجة اتمسحت — الناقص مفتاح جوجل بس عشان عنان يقدر يرد."}
+      }
+    }catch(_){}
+  }
   if(prefs.lockPin){
     $("lockScreen").classList.remove("hidden");
     $("lockBio").style.display=prefs.lockBio?"block":"none";
@@ -5519,6 +5623,10 @@ $("saveKeyBtn").onclick=async()=>{
   setTimeout(async()=>{let n=0;for(const c of state.convs){if(c._xq&&c._xq.length&&n++<3){try{await flushExtract(c)}catch(_){}}}},15000);
   setTimeout(checkAutoBackup,12000);
   setInterval(checkAutoBackup,30*60*1000);
+  /* v35: نسخة يومية على الجهاز — أول فتح في اليوم + مؤقت نص الليل لو التطبيق مفتوح */
+  setTimeout(()=>{try{dailyBackupCheck(true)}catch(_){}},4000);
+  scheduleMidnightBackup();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){try{dailyBackupCheck(true)}catch(_){}}});
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 setTimeout(()=>{try{pinWarn()}catch(_){}},2500);

@@ -447,6 +447,10 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
 #storyTxt{color:var(--accent2);font-size:11.5px}
 #memWarn{display:none;align-items:center;gap:8px;padding:7px 12px;background:rgba(224,120,86,.10);border-bottom:1px solid var(--danger);flex:none}
 #memWarn.open{display:flex}
+#obBar{display:none;position:fixed;bottom:78px;left:12px;right:12px;z-index:60;align-items:center;gap:8px;padding:9px 12px;background:var(--card);border:1px solid var(--accent);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:13.5px}
+#obBar.open{display:flex}
+#obBar .obb{margin-inline-start:auto;background:var(--accent);color:#1a1a22;border:none;border-radius:10px;padding:6px 14px;font-weight:700;font-family:inherit;font-size:13.5px;flex:none}
+#obBar .obx{background:none;border:none;color:var(--muted);font-size:15px;padding:4px 6px;flex:none}
 #mwTxt{flex:1;font-size:12.5px;line-height:1.55;min-width:0}
 #mwSum{flex:none;background:var(--accent);color:#1c2030;font-weight:700;font-size:12px;border-radius:99px;padding:5px 12px}
 #mwSum:disabled{opacity:.5}
@@ -559,6 +563,7 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
     <button class="cmdchip" id="chipPaste">📄 الصق مصدر</button>
     <button class="cmdchip cmdchip-x" id="chipHide" aria-label="إخفاء الأزرار">✕</button>
   </div>
+  <div id="obBar"><span id="obTxt">عندك رسايل معلقة لسه ماتبعتتش ⏳</span><button class="obb" id="obSend">ابعت دلوقتي</button><button class="obx" id="obDismiss" aria-label="إخفاء">✕</button></div>
   <div id="composer">
     <div id="compill">
       <textarea id="input" rows="1" placeholder="اكتب رسالتك…"></textarea>
@@ -735,7 +740,7 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
       <button class="pcard" id="openPersona"><span class="pcIcon">✦</span><span class="pcText"><b>الشخصية</b><span class="pcSub">٨ سلايدرز على مزاجك: الأسلوب، الدفا، الحماس، الجدل، التنسيق، الإيموجيز، العشوائية</span></span><span class="chev">‹</span></button>
       <select class="fld" id="modelPick" style="display:none"></select>
       <button class="prow linkrow" id="openModel"><span>النموذج 🤖 <span class="small" style="color:var(--muted);font-weight:400">(يدوي دايمًا، والاحتياط تلقائي)</span></span><span class="pval" id="modelCur" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px">-</span></button>
-      <div class="small" style="color:var(--muted)">لو النموذج المختار خلص أو فشل، عنان بيكمّل على السلسلة: نماذج جوجل الباقية ← Groq ← NVIDIA ← OpenRouter ← Cohere ← Z.ai ← SambaNova (اللي ليها مفاتيح)، وبيوريك مين رد تحت كل رسالة.</div>
+      <div class="small" style="color:var(--muted)">لو النموذج المختار خلص أو فشل، عنان بيكمّل على السلسلة: نماذج جوجل الباقية ← Groq ← OpenRouter ← Cohere ← Z.ai (اللي ليها مفاتيح)، وبيوريك مين رد تحت كل رسالة.</div>
       <div class="prow"><span>عنان يفتتح الكلام أحيانًا 🙋</span><button class="tgl" id="tglCallbacks"></button></div>
     </div>
     <div class="sect">الخصوصية</div>
@@ -1006,7 +1011,7 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
 /* ================= IndexedDB layer ================= */
 const DB_NAME="rafiq-db", DB_VER=1;
 /* v35: رقم الإصدار الظاهر في آخر الإعدادات — لازم يطابق اسم الكاش في sw.js (anan-v35) */
-const APP_VER="v36";
+const APP_VER="v37";
 let db=null;
 function openDB(){return new Promise((res,rej)=>{
   const r=indexedDB.open(DB_NAME,DB_VER);
@@ -1032,8 +1037,9 @@ async function kvGet(k){const r=await reqP(db.transaction("kv","readonly").objec
 async function kvSet(k,v){await reqP(db.transaction("kv","readwrite").objectStore("kv").put({k,v}))}
 async function kvDel(k){await reqP(db.transaction("kv","readwrite").objectStore("kv").delete(k))}
 async function allStore(name){return reqP(db.transaction(name,"readonly").objectStore(name).getAll())}
-async function putItem(name,obj){await reqP(db.transaction(name,"readwrite").objectStore(name).put(obj))}
-async function delItem(name,id){await reqP(db.transaction(name,"readwrite").objectStore(name).delete(id))}
+let _dataVer=0;
+async function putItem(name,obj){_dataVer++;await reqP(db.transaction(name,"readwrite").objectStore(name).put(obj))}
+async function delItem(name,id){_dataVer++;await reqP(db.transaction(name,"readwrite").objectStore(name).delete(id))}
 async function msgsOf(convId){
   const ms=await reqP(db.transaction("msgs","readonly").objectStore("msgs").index("byConv").getAll(convId));
   /* v29: رد اتحفظ تدريجيًا وبعدين الصفحة اتقفلت قبل ما يخلص → يتعلّم «ناقص» ويظهر زرار كمّل */
@@ -1061,11 +1067,6 @@ const PROVIDERS={
   {id:"qwen/qwen3.8-27b",ctx:131072,rpd:1000,desc:"سريع جدًا وذكي — الأول بعد جوجل"},
   {id:"openai/gpt-oss-120b",ctx:131072,rpd:1000,desc:"مفتوح المصدر الكبير على سرعة Groq"},
   {id:"openai/gpt-oss-20b",ctx:131072,rpd:1000,desc:"الأخف على Groq — سرعة صاروخ"}]},
- nvidia:{name:"NVIDIA NIM",kind:"openai",base:"https://integrate.api.nvidia.com/v1",keyName:"nvidiaKey",reset:"minute40",models:[
-  {id:"z-ai/glm-5.3-flash",ctx:131072,desc:"GLM السريع على سيرفرات NVIDIA"},
-  {id:"mistralai/mistral-large-4",ctx:128000,desc:"Mistral الكبير — أدب وتحليل كويس"},
-  {id:"nvidia/nemotron-3.5-super-vl",ctx:262144,vision:1,desc:"Nemotron بيفهم صور"},
-  {id:"nvidia/nemotron-3-ultra",ctx:262144,desc:"أكبر Nemotron — للشغل التقيل"}]},
  openrouter:{name:"OpenRouter",kind:"openai",base:"https://openrouter.ai/api/v1",keyName:"openrouterKey",reset:"utc",models:[
   {id:"openrouter/free",ctx:200000,rpd:50,desc:"بيوزعك على أحسن نموذج مجاني متاح"},
   {id:"nvidia/nemotron-3-ultra:free",ctx:262144,rpd:50,desc:"Nemotron Ultra المجاني — اختيار يدوي"}]},
@@ -1076,11 +1077,8 @@ const PROVIDERS={
   {id:"glm-4.7-flash",ctx:128000,desc:"GLM فلاش — سريع ومجاني"},
   {id:"glm-4.5-flash",ctx:128000,desc:"GLM الأقدم — احتياطي"},
   {id:"glm-4.6v-flash",ctx:131072,vision:1,desc:"GLM بيفهم صور"}]},
- sambanova:{name:"SambaNova",kind:"openai",base:"https://api.sambanova.ai/v1",keyName:"sambanovaKey",reset:"unknown",models:[
-  {id:"gpt-oss-120b",ctx:131072,rpd:20,desc:"احتياطي الطوارئ — حصة صغيرة بس ثابتة"},
-  {id:"gemma-4-31B-it",ctx:131072,rpd:20,vision:1,desc:"Gemma على SambaNova — طوارئ"}]},
 };
-const CHAIN_ORDER=["google","groq","nvidia","openrouter","cohere","zai","sambanova"];
+const CHAIN_ORDER=["google","groq","openrouter","cohere","zai"];
 function allModels(){const a=[];for(const p of CHAIN_ORDER)for(const m of PROVIDERS[p].models)a.push({prov:p,...m});return a}
 function findModel(id){for(const p of CHAIN_ORDER){const m=PROVIDERS[p].models.find(x=>x.id===id);if(m)return{prov:p,...m}}return null}
 const MODELS=PROVIDERS.google.models.map(m=>({id:m.id,name:m.id.startsWith("gemma")?("Gemma "+m.id.split("-")[1]+" "+m.id.split("-")[2].toUpperCase()):("Gemini "+m.id.split("-").slice(1).join(" ").replace(/\b\w/g,c=>c.toUpperCase())),desc:m.desc,rpm:30,rpd:m.rpd||14400,ctx:m.ctx}));
@@ -1244,7 +1242,7 @@ function bubbleHTML(m){
   const bym=m.role==="model"&&m.byModel&&!m.err?`<div class="bymodel" title="النموذج اللي رد · الوقت لحد أول رد${m.think?" · مع تفكير خفيف":""}">${esc(m.byModel)}${_tm}</div>`:"";
   const fbh=(m.role==="model"&&!m.err&&m.fb&&m.fb.length)?`<div class="fbhint">⚠ اتحوّل تلقائي: ${m.fb.map(x=>esc(x.m)+" ("+esc(x.w)+")").join("، ")}</div>`:"";
   const edm=(m.role==="user"&&m.edited)?`<span class="medit" title="اتعدلت">اتعدلت ${fmtTime(m.edited)}</span>`:"";
-  const pend=m.pending?'<span class="pendmark" title="هتتبعت لما النت يرجع">⏳</span>':"";
+  const pend=m.pending?'<span class="pendmark" title="معلقة — تتبعت لما تدوس «ابعت دلوقتي»">⏳</span>':"";
   const meta=`<div class="mmeta"><span class="mtime">${fmtTime(m.ts)}</span>${edm}${pend}${pinm}${spk}${qbtn}</div>`;
   const retry=m.err?`<button class="retrybtn" data-rid="${m.id}">↻ إعادة المحاولة</button>`:"";
   const transb=m.translationShow&&m.translation?`<div class="transblock">🌐 ${esc(m.translation)}</div>`:"";
@@ -2171,6 +2169,15 @@ async function openConv(id){
     maybeSummarize(conv,ms).then(()=>renderMemBar()).catch(()=>{});
   }
   maybeRecap(conv);
+  try{
+    const pend=ms.filter(m=>m.pending);
+    if(pend.length){
+      const ob=(await kvGet("outboxV1"))||[];let ch=false;
+      for(const p of pend){if(!ob.some(x=>x.msgId===p.id)){ob.push({convId:p.convId,msgId:p.id,text:p.text||""});ch=true}}
+      if(ch)await kvSet("outboxV1",ob);
+    }
+  }catch(_){}
+  syncOutboxBar();
   closeSearch();pinIdx=0;renderPinBar();cancelReply();
   if(conv&&conv.draft){$("input").value=conv.draft;autoGrow()}else{$("input").value="";autoGrow()}
   renderConvList();syncWaMode();
@@ -2648,30 +2655,50 @@ function autoGrow(){const ta=$("input");ta.style.height="auto";ta.style.height=M
 /* ================= أوفلاين: مؤشر + صندوق صادر ================= */
 function syncOffline(){const b=$("offBadge");if(b)b.classList.toggle("hidden",navigator.onLine)}
 window.addEventListener("offline",()=>{syncOffline();toast("النت قطع 📶 — وضع الأوفلاين شغال")});
-window.addEventListener("online",async()=>{syncOffline();toast("النت رجع ✦");processOutbox()});
+window.addEventListener("online",async()=>{syncOffline();toast("النت رجع ✦");syncOutboxBar()});
+/* v37: مفيش إرسال تلقائي للرسايل المعلقة — بزرار «ابعت دلوقتي» بس، واللي يفشل يفضل في الطابور */
+async function syncOutboxBar(){
+  const b=$("obBar");if(!b)return;
+  let n=0;try{n=((await kvGet("outboxV1"))||[]).length}catch(_){}
+  if(n>0){const t=$("obTxt");if(t)t.textContent="عندك "+arNum(n)+" رسالة معلقة لسه ماتبعتتش ⏳";b.classList.add("open")}
+  else b.classList.remove("open");
+}
 async function processOutbox(){
   let ob;try{ob=await kvGet("outboxV1")||[]}catch(e){return}
-  if(!ob.length)return;
+  if(!ob.length){syncOutboxBar();return}
+  const remaining=[];
   for(const item of ob){
     try{
-      const conv=state.convs.find(c=>c.id===item.convId);if(!conv)continue;
+      const conv=state.convs.find(c=>c.id===item.convId);if(!conv){remaining.push(item);continue}
       const ms=await msgsOf(conv.id);ms.sort((a,b)=>a.ts-b.ts);
       const um=ms.find(m=>m.id===item.msgId);
       if(um&&um.pending){um.pending=false;await putItem("msgs",um);
         if(state.convId===conv.id){const r=document.querySelector(`.msg[data-id="${um.id}"]`);if(r)r.outerHTML=bubbleHTML(um)}}
       const am=await runReply(conv,ms,item.text||"عايزك تبص على الصورة دي وتقولي رأيك");
-      if(am){
-        const all=await msgsOf(conv.id);all.sort((a,b)=>a.ts-b.ts);
-        queueExtract(conv,item.text||"",am.text).then(()=>{if(!conv.titled)titleConv(conv,item.text||"",am.text)});
-        maybeSummarize(conv,all).then(()=>renderMemBar());
+      if(!am){
+        /* فشل الإرسال: الرسالة ترجع معلقة والعنصر يفضل في الطابور — مفيش ضياع */
+        if(um){um.pending=true;await putItem("msgs",um);
+          if(state.convId===conv.id){const r=document.querySelector(`.msg[data-id="${um.id}"]`);if(r)r.outerHTML=bubbleHTML(um)}}
+        remaining.push(item);continue;
       }
-    }catch(e){/* فشل إرسال عنصر — نسيبه في الطابور */ continue}
+      const all=await msgsOf(conv.id);all.sort((a,b)=>a.ts-b.ts);
+      queueExtract(conv,item.text||"",am.text).then(()=>{if(!conv.titled)titleConv(conv,item.text||"",am.text)});
+      maybeSummarize(conv,all).then(()=>renderMemBar());
+    }catch(e){remaining.push(item);continue}
   }
-  await kvSet("outboxV1",[]);
-  renderConvList();
+  await kvSet("outboxV1",remaining);
+  renderConvList();syncOutboxBar();
 }
 syncOffline();
-if(navigator.onLine)processOutbox();
+if(navigator.onLine)syncOutboxBar();
+$("obSend").onclick=async()=>{
+  if(state.busy){toast("استنى لما الرد الحالي يخلص");return}
+  $("obBar").classList.remove("open");
+  toast("📤 بنبعت الرسايل المعلقة…");
+  try{await processOutbox()}catch(_){}
+  syncOutboxBar();
+};
+$("obDismiss").onclick=()=>$("obBar").classList.remove("open");
 /* ================= v17: أزرار الأوامر السريعة ================= */
 function syncChipRow_once(){};function syncChipRow(){$("chipRow").style.display=prefs.hideChips?"none":"flex";$("chipsState").textContent=prefs.hideChips?"مخفية":"شغالة";$("jumpBtn").style.bottom=prefs.hideChips?"88px":"126px"}
 $("chipsToggle").onclick=async()=>{prefs.hideChips=!prefs.hideChips;await savePrefs();syncChipRow()};
@@ -3058,7 +3085,7 @@ $("sendBtn").addEventListener("click",()=>{if(state.busy&&abortCtl){abortCtl.abo
 /* ================= preferences & appearance ================= */
 const DEFAULT_PREFS={theme:"navy",accent:"gold",bubble:"indigo",font:"m",name:"",level:"deep",suggestions:true,
   persona:{style:"adaptive",warm:2,enth:2,argue:2,fmtH:2,fmtL:2,fmtT:2,emoji:1},instructions:"",
-  nsfw:false,lockPin:null,lockBio:false,lockCred:null,recall:true,sumEvery:12,bubbleAI:"auto",bubShape:"round",groups:[],fontFam:"default",bannedWords:"",callbacks:true,autoBackup:false,autoBackupFreq:"day",lastAutoBackup:0,lastCallback:0};
+  nsfw:false,lockPin:null,lockBio:false,lockCred:null,recall:true,sumEvery:12,bubbleAI:"auto",bubShape:"round",groups:[],fontFam:"default",bannedWords:"",callbacks:false,autoBackup:false,autoBackupFreq:"day",lastAutoBackup:0,lastCallback:0};
 let prefs=JSON.parse(JSON.stringify(DEFAULT_PREFS));
 async function savePrefs(){await kvSet("prefs",prefs)}
 const THEMES={
@@ -3952,6 +3979,21 @@ async function buildBackup(){
     keys:{google:state.key||"",providers:Object.assign({},state.provKeys||{}),
       search:Object.assign({},state.searchKeys||{}),proxy:state.proxyUrl||""}};
 }
+/* v37: بناء النسخة الاحتياطية على دفعات (مفيش قفلة طويلة للشاشة) + بناء واحد مشترك في اليوم بين الملف والإيميل */
+function _yield(){return new Promise(r=>setTimeout(r,0))}
+async function _joinChunked(items){const parts=[];for(let i=0;i<items.length;i++){parts.push(JSON.stringify(items[i]));if(i%200===199)await _yield()}return parts.join(",")}
+let _bkpCache={key:"",text:""};
+async function backupText(){
+  const key=localDay()+":"+_dataVer;
+  if(_bkpCache.key===key)return _bkpCache.text;
+  const d=await buildBackup();
+  let text='{"app":"anan-ai","version":3,"exportedAt":'+JSON.stringify(d.exportedAt)+',"convs":[';
+  text+=await _joinChunked(d.convs)+'],"msgs":[';
+  text+=await _joinChunked(d.msgs)+'],"facts":[';
+  text+=await _joinChunked(d.facts)+'],"prefs":'+JSON.stringify(d.prefs)+',"keys":'+JSON.stringify(d.keys)+'}';
+  _bkpCache={key,text};
+  return text;
+}
 $("exportBtn").onclick=async()=>{
   await downloadBackup();
   toast("النسخة الاحتياطية اتنزلت ✦");
@@ -3963,8 +4005,7 @@ if(navigator.canShare){
   }catch(_){/* مش مدعوم */}
 }
 $("shareBackupBtn").onclick=async()=>{
-  const data=await buildBackup();
-  const file=new File([JSON.stringify(data,null,1)],"anan-backup-"+localDay()+".json",{type:"application/json"});
+  const file=new File([await backupText()],"anan-backup-"+localDay()+".json",{type:"application/json"});
   try{
     await navigator.share({files:[file],title:"نسخة احتياطية من أنان",text:"النسخة الاحتياطية الكاملة من أنان (محادثات + ذاكرة + إعدادات + مفاتيح). خليها في مكان آمن."});
   }catch(e){if(e&&e.name!=="AbortError")toast("المشاركة متاحهاش هنا — نزّل النسخة وابعتها يدويًا")}
@@ -4004,6 +4045,9 @@ async function gmailEnsureToken(){
 function u8b64(u8){let bin="";const CH=0x8000;for(let i=0;i<u8.length;i+=CH)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+CH));return btoa(bin)}
 function strB64(str){return u8b64(new TextEncoder().encode(str))}
 function b64url(str){return strB64(str).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+/* v37: base64 على دفعات — مفيش قفلة للشاشة أثناء تجهيز نسخة الإيميل */
+async function u8b64Async(u8){let bin="";const CH=0x8000;let c=0;for(let i=0;i<u8.length;i+=CH){bin+=String.fromCharCode.apply(null,u8.subarray(i,i+CH));if(++c%40===0)await _yield()}return btoa(bin)}
+async function b64urlAsync(str){const b=await u8b64Async(new TextEncoder().encode(str));return b.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function rfc2047(str){return "=?UTF-8?B?"+strB64(str)+"?="}
 function buildGmailMime(to,filename,jsonText){
   const boundary="anan_"+Date.now().toString(36);
@@ -4034,9 +4078,8 @@ async function gmailSendBackup(){
   const to=(prefs.gmailAddr||"").trim();
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))throw new Error("bad-addr");
   const tok=await gmailEnsureToken();
-  const data=await buildBackup();
-  const mime=buildGmailMime(to,"anan-backup-"+localDay()+".json",JSON.stringify(data));
-  const r=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({raw:b64url(mime)})});
+  const mime=buildGmailMime(to,"anan-backup-"+localDay()+".json",await backupText());
+  const r=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify({raw:await b64urlAsync(mime)})});
   if(!r.ok){if(r.status===401)gmailTok=null;throw new Error("gmail-"+r.status)}
   return r.json();
 }
@@ -5069,7 +5112,7 @@ function selectSetTab(id,fromPop){
   if(id==="data")refreshPersistUI();
 }
 function goSetHome(){selectSetTab("home")}
-const PROV_KEY_HINTS={groq:"console.groq.com ← مجاني بلا بطاقة",nvidia:"build.nvidia.com ← مجاني بلا بطاقة",openrouter:"openrouter.ai/keys ← مجاني بلا بطاقة",cohere:"dashboard.cohere.com ← Trial مجاني",zai:"z.ai ← مجاني بلا بطاقة",sambanova:"cloud.sambanova.ai ← مجاني"};
+const PROV_KEY_HINTS={groq:"console.groq.com ← مجاني بلا بطاقة",openrouter:"openrouter.ai/keys ← مجاني بلا بطاقة",cohere:"dashboard.cohere.com ← Trial مجاني",zai:"z.ai ← مجاني بلا بطاقة"};
 async function fillModelsTab(){
   const g=$("provKeysGroup");if(!g)return;
   g.innerHTML="";
@@ -5483,8 +5526,7 @@ $("saveKeyBtn").onclick=async()=>{
 };
 /* ================= v35: نسخة يومية على الجهاز ================= */
 async function downloadBackup(){
-  const data=await buildBackup();
-  const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
+  const blob=new Blob([await backupText()],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);
   a.download="anan-backup-"+localDay()+".json";document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),5000);
@@ -5508,6 +5550,21 @@ function refreshDailyBackupState(){
   const d=prefs.lastFileBackupDay;
   el.textContent=d?("آخر نسخة اتنزلت: "+d):"لسه مفيش نسخة اتنزلت من التطبيق.";
   const tg=$("tglDailyBackup");if(tg){const on=prefs.dailyFileBackup!==false;tg.classList.toggle("on",on);tg.setAttribute("aria-checked",on?"true":"false")}
+}
+/* v37: النسخ الاحتياطي ميبدأش في أول ثواني من الفتح — يستنى أول تفاعل من المستخدم وبعدين لحظة خمول */
+let _userActed=false;
+window.addEventListener("pointerdown",()=>{_userActed=true},{once:true,passive:true});
+window.addEventListener("keydown",()=>{_userActed=true},{once:true});
+let _bkpQueued=false;
+function queueBootBackups(){
+  if(_bkpQueued)return;_bkpQueued=true;
+  const kick=()=>{
+    const run=()=>{try{dailyBackupCheck(true)}catch(_){}setTimeout(()=>{try{checkAutoBackup()}catch(_){}},1500)};
+    if("requestIdleCallback" in window)requestIdleCallback(run,{timeout:20000});
+    else setTimeout(run,2000);
+  };
+  if(_userActed)kick();
+  else{const t=setInterval(()=>{if(_userActed){clearInterval(t);kick()}},1000);setTimeout(()=>clearInterval(t),10*60*1000)}
 }
 let _midnightT=null;
 function scheduleMidnightBackup(){
@@ -5561,6 +5618,8 @@ if($("persistBtn"))$("persistBtn").onclick=async()=>{
   state.facts=await allStore("facts");
   prefs=Object.assign({},DEFAULT_PREFS,(await kvGet("prefs"))||{});
   prefs.persona=Object.assign({},DEFAULT_PREFS.persona,prefs.persona||{});
+  /* v37: قرار أحمد (٣ ديسمبر) — خاصية «عنان يفتتح الكلام» تتقفل افتراضيًا، مرة واحدة، والتوجل موجود في الإعدادات لو حابب يرجعها */
+  if(!prefs.cbMig37){prefs.cbMig37=true;prefs.callbacks=false;try{await savePrefs()}catch(_){}}
   /* v29: قرار أحمد — الأسلوب «متكيف» هو اختياره والافتراضي. مرة واحدة بس، والسلايدرز ماتتلمسش */
   if(!prefs.styleMig29){prefs.styleMig29=true;if(prefs.persona.style!=="adaptive"&&prefs.persona.style!=="roleplay"){prefs.persona.style="adaptive"}try{await savePrefs()}catch(_){}}
   /* heal: roleplay chars/setup never belong on global or workspace persona - no role without an explicit command */
@@ -5613,18 +5672,17 @@ if($("persistBtn"))$("persistBtn").onclick=async()=>{
   }
   // cold start: always open on a fresh chat screen (not the last open conversation)
   state.convId=null;renderMsgs([]);
-  renderConvList();refreshSettings();syncWaMode();
+  renderConvList();refreshSettings();syncWaMode();syncOutboxBar();
   /* v25 item18: ربط صامت للجيميل عند فتح التطبيق */
   if((prefs.gmailAddr||"").trim()){
     setTimeout(()=>{gmailGetToken(false).then(()=>{const gs=$("gmailState");if(gs)gs.textContent="متصل ✓"}).catch(()=>{})},4000);
   }
   setTimeout(async()=>{let n=0;for(const c of state.convs){if(c._xq&&c._xq.length&&n++<3){try{await flushExtract(c)}catch(_){}}}},15000);
-  setTimeout(checkAutoBackup,12000);
-  setInterval(checkAutoBackup,30*60*1000);
-  /* v35: نسخة يومية على الجهاز — أول فتح في اليوم + مؤقت نص الليل لو التطبيق مفتوح */
-  setTimeout(()=>{try{dailyBackupCheck(true)}catch(_){}},4000);
+  queueBootBackups();
+  setInterval(()=>{if(_userActed)checkAutoBackup()},30*60*1000);
+  /* v35: نسخة يومية على الجهاز — أول فتح في اليوم + مؤقت نص الليل لو التطبيق مفتوح (v37: بعد أول تفاعل مش في أول ثواني) */
   scheduleMidnightBackup();
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden){try{dailyBackupCheck(true)}catch(_){}}});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&_userActed){try{dailyBackupCheck(true)}catch(_){}}});
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 setTimeout(()=>{try{pinWarn()}catch(_){}},2500);

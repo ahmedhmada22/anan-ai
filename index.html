@@ -1011,7 +1011,7 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
 /* ================= IndexedDB layer ================= */
 const DB_NAME="rafiq-db", DB_VER=1;
 /* v35: رقم الإصدار الظاهر في آخر الإعدادات — لازم يطابق اسم الكاش في sw.js (anan-v35) */
-const APP_VER="v38";
+const APP_VER="v39";
 let db=null;
 function openDB(){return new Promise((res,rej)=>{
   const r=indexedDB.open(DB_NAME,DB_VER);
@@ -1964,7 +1964,7 @@ function replyDirty(t){
 async function sanitizeReply(t,sysText){
   if(!t||!replyDirty(t))return t;
   try{
-    const fix=await gemini([{role:"user",parts:[{text:"الرد تحت طلع فيه حروف أو كلمات مش عربية مصرية (حروف أجنبية أو إنجليزي شارد). اكتب نفس الرد بالظبط عربي مصري خالص ١٠٠٪ من غير أي حرف أجنبي (إلا اسم تقني معروف لازمه السياق)، ومن غير ما تضيف أو تشيل أي معنى:\n\n"+t}]}],false,null,sysText);
+    const fix=await gemini([{role:"user",parts:[{text:"الرد تحت طلع فيه حروف أو كلمات مش عربية مصرية (حروف أجنبية أو إنجليزي شارد). اكتب نفس الرد بالظبط عربي مصري خالص ١٠٠٪ من غير أي حرف أجنبي (إلا اسم تقني معروف لازمه السياق)، ومن غير ما تضيف أو تشيل أي معنى، وحافظ على التنسيق والأسطر الفاضية والرموز وأسماء الشخصيات قبل الحوار (زي 🎬 و👩) بالظبط زي الأصل:\n\n"+t}]}],false,null,sysText);
     const ft=fix.text&&fix.text.trim();
     if(ft&&!replyDirty(ft))return ft;
     if(ft&&!NONAR_RE.test(ft)&&ft.length>t.length*0.5)return ft;
@@ -3561,6 +3561,11 @@ async function runReply(conv,histMsgs,userText){
     }
     const _built=await buildChatParts(conv,histMsgs,userText,recallText);
     const parts=_built.parts;
+    /* v39: تذكير تنسيق مع كل رد أثناء المشهد الشغال — الموديلات الاحتياطية كانت بتنسى الشكل */
+    if(rpConv(conv)&&conv.rpPhase==="live"&&parts.length){
+      const lastU=[...parts].reverse().find(x=>x.role==="user"&&x.parts&&x.parts[0]&&typeof x.parts[0].text==="string");
+      if(lastU)lastU.parts[0].text+="\n\n[تذكير تنسيق من التطبيق — مش كلام في المشهد: التزم بشكل الرد: سطر سارد 🎬 يوصف المشهد بإيجاز، سطر فاضي، وبعدين «👩 اسم الشخصية:» وحوارها بالعامية، والحركات بين نجمتين.]";
+    }
     let sysText=_built.sys;
     if(_srcText)sysText=(sysText||"")+"\n\nمصادر متاحة للرد (اعتمد عليها في إجابتك واذكر إن المعلومة من مصدر المستخدم أو من النت):\n"+_srcText;
     let finish=null;

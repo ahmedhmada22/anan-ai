@@ -1011,7 +1011,7 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
 /* ================= IndexedDB layer ================= */
 const DB_NAME="rafiq-db", DB_VER=1;
 /* v35: رقم الإصدار الظاهر في آخر الإعدادات — لازم يطابق اسم الكاش في sw.js (anan-v35) */
-const APP_VER="v41";
+const APP_VER="v42";
 let db=null;
 function openDB(){return new Promise((res,rej)=>{
   const r=indexedDB.open(DB_NAME,DB_VER);
@@ -2162,6 +2162,7 @@ async function openConv(id){
   state.convId=id;await kvSet("lastConv",id);
   const ms=await msgsOf(id);ms.sort((a,b)=>a.ts-b.ts);
   const conv=state.convs.find(c=>c.id===id);
+  if(conv)await seedCast(conv);
   state.lazy=null;
   if(ms.length>60){
     state.lazy={convId:id,ms:ms,shown:40,total:ms.length,units:ms.filter(m=>m.role==="user").length};
@@ -4572,6 +4573,19 @@ function castChars(conv){return ((conv&&conv.cast)||[]).filter(x=>!x.me&&x.name)
 function castMe(conv){return ((conv&&conv.cast)||[]).find(x=>x.me)||null}
 /* v40: رجعنا طبقة ألوان المتحدثين في لعب الأدوار بطلب المستخدم — طبقة عرض بس، النص المتخزن زي ما هو */
 function castOn(conv){return rpConv(conv)}
+/* v42: بذرة ألوان تلقائية لمحادثات لعب الأدوار اللي مفيهاش قائمة: الشخصية الأساسية أول لون في اللوحة والمستخدم لونه — الألوان المحفوظة ميتعدلش عليها أبدًا */
+async function seedCast(conv){
+  try{
+    if(!conv||!rpConv(conv))return;
+    if(Array.isArray(conv.cast)&&conv.cast.length)return;
+    const setup=(conv.persona||{}).charSetup||{};
+    let base=(setup.name||"").trim();
+    if(!base){const hp=CHAR_PERSONAS.find(x=>x.id===effPersona(conv).char);if(hp)base=(hp.name||"").replace(/[^ء-يa-zA-Z ]/g,"").trim()}
+    if(!base)base=(conv.title||"").replace(/\s*—.*$/,"").replace(/[^ء-يa-zA-Z ]/g,"").trim()||"الشخصية";
+    conv.cast=[{id:uid(),name:base,color:CAST_PALETTE[0],me:false,narr:false},{id:uid(),name:(prefs.name||"أنا"),color:CAST_PALETTE[4],me:true,narr:false}];
+    await putItem("convs",conv);
+  }catch(e){}
+}
 /* v31: مُطبِّع محلي لصيغة المشهد: بيصلّح أشكال الأسماء الشايعة (**اسم**: / [اسم] / اسم - / اسم (حركة): / الاسم الأول بس) من غير ما يغيّر الكلام */
 function castIndex(conv){
   return ((conv&&conv.cast)||[]).filter(x=>x.name).map(c=>({n:normAr(c.name),c}));
@@ -4581,15 +4595,15 @@ function castMatch(idx,raw){
   let h=idx.find(x=>x.n===n);if(h)return h;
   /* v41: ليبلات الموديل المزيدة: «دور زهرة» أو «دور السارد / المخرج» — نشيل «دور» ونقص اللي بعد / */
   const n2=n.replace(/^دور\s+/,"").split("/")[0].replace(/\s+/g," ").trim();
-  if(n2&&n2!==n){
-    h=idx.find(x=>x.n===n2);if(h)return h;
-    const w=n2.split(" ");
-    if(w.length>1){const lw=idx.filter(x=>x.n===w[w.length-1]);if(lw.length===1)return lw[0]}
-  }
+  if(n2&&n2!==n){h=idx.find(x=>x.n===n2);if(h)return h}
+  /* v42: ألقاب بعد الاسم («زهرة و مشهورة ب ام كمال») — قصّر الليبل كلمة كلمة من الآخر */
+  const bw=(n2||n).split(" ");
+  for(let i=bw.length-1;i>=1;i--){h=idx.find(x=>x.n===bw.slice(0,i).join(" "));if(h)return h}
+  if(n2&&n2!==n&&bw.length>1){const lw=idx.filter(x=>x.n===bw[bw.length-1]);if(lw.length===1)return lw[0]}
   const pre=idx.filter(x=>x.n.split(" ")[0]===n||(n2&&x.n.split(" ")[0]===n2));
   return pre.length===1?pre[0]:null;
 }
-const CAST_LN=/^\s*(?:[-–—•>]\s*)?[*_\[\(«"]{0,3}\s*([^:：\n*_\]\)»\(\["]{1,24}?)\s*[*_\]\)»"]{0,3}\s*(?:[(（]([^)）\n]{0,40})[)）])?\s*[*_]{0,2}\s*(?:[:：]|\s[-–—]\s)\s*(.*)$/;
+const CAST_LN=/^\s*(?:[-–—•>]\s*)?[*_\[\(«"]{0,3}\s*([^:：\n*_\]\)»\(\["]{1,36}?)\s*[*_\]\)»"]{0,3}\s*(?:[(（]([^)）\n]{0,40})[)）])?\s*[*_]{0,2}\s*(?:[:：]|\s[-–—]\s)\s*(.*)$/;
 function castNormalize(text,conv){
   const idx=castIndex(conv);if(!idx.length)return text;
   return String(text||"").split("\n").map(ln=>{
@@ -4622,7 +4636,7 @@ function castRender(text,conv){
   const idx=chars.map(c=>({n:normAr(c.name),c}));
   const blocks=[];let cur=null;
   for(const ln of String(text||"").split("\n")){
-    const mm=ln.match(/^\s*[*_]{0,2}\s*([^:：\n*_]{1,24}?)\s*[*_]{0,2}\s*[:：]\s*(.*)$/);
+    const mm=ln.match(/^\s*[*_]{0,2}\s*([^:：\n*_]{1,36}?)\s*[*_]{0,2}\s*[:：]\s*(.*)$/);
     let hit=null;
     if(mm){const nn=castMatch(idx,mm[1]);hit=nn?{c:nn.c}:null}
     if(hit){const em2=(mm[1].match(/^((?:\p{Extended_Pictographic}\uFE0F?\u200D?)+\s*)/u)||[])[1]||"";cur={c:hit.c,em:em2,lines:[mm[2]]};blocks.push(cur)}

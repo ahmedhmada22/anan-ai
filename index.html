@@ -1011,7 +1011,7 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
 /* ================= IndexedDB layer ================= */
 const DB_NAME="rafiq-db", DB_VER=1;
 /* v35: رقم الإصدار الظاهر في آخر الإعدادات — لازم يطابق اسم الكاش في sw.js (anan-v35) */
-const APP_VER="v40";
+const APP_VER="v41";
 let db=null;
 function openDB(){return new Promise((res,rej)=>{
   const r=indexedDB.open(DB_NAME,DB_VER);
@@ -2575,18 +2575,24 @@ async function send(){
     const idx=ms.findIndex(x=>x.id===em.id);
     const toDel=[];
     for(let j=idx+1;j<ms.length;j++)toDel.push(ms[j]);
-    for(const d of toDel){await delItem("msgs",d.id);delete state.msgIndex[d.id]}
+    /* v41: الرسايل اللي تحت ميتمسحش غير بعد ما رد التعديل يكمل سليم */
     if(state.convId===cid){
       const row=document.querySelector(`.msg[data-id="${em.id}"] .bubble`);
       if(row)row.textContent=text;
       const _mm=document.querySelector(`.msg[data-id="${em.id}"] .mmeta`);
       if(_mm&&!_mm.querySelector(".medit"))_mm.querySelector(".mtime").insertAdjacentHTML("afterend",`<span class="medit">اتعدلت ${fmtTime(em.edited)}</span>`);
       else if(_mm){_mm.querySelector(".medit").textContent="اتعدلت "+fmtTime(em.edited)}
-      for(const d of toDel){const r2=document.querySelector(`.msg[data-id="${d.id}"]`);if(r2)r2.remove()}
     }
     if(conv){conv.updated=Date.now();conv.lastTs=em.ts;conv.lastTxt=text.slice(0,60);await putItem("convs",conv);renderConvList()}
     toast("اتعدلت ✦");
-    if(conv)await runReply(conv,ms.slice(0,idx+1),text);
+    if(conv){
+      const res=await runReply(conv,ms.slice(0,idx+1),text);
+      if(res&&res.text&&!res.err&&!res.incomplete){
+        for(const d of toDel){await delItem("msgs",d.id);delete state.msgIndex[d.id]}
+        if(state.convId===cid){for(const d of toDel){const r2=document.querySelector(`.msg[data-id="${d.id}"]`);if(r2)r2.remove()}}
+        renderConvList();
+      }else toast("الرد الجديد مكملش — الرسايل القديمة اتحفظت زي ما هي");
+    }
     return;
   }
   if(!state.key){$("onboard").classList.remove("hidden");return}
@@ -3191,7 +3197,7 @@ function personaBlock(conv){
       if(_cs.era)s+="\n- الحقبة الزمنية (حددها المستخدم بنفسه — التزم بيها): "+_cs.era;
     }
   }
-  if(p.style==="roleplay")s+="\n\nوضع لعب الأدوار مفعّل 🎭:\n- بعد ما يتحدد الدور: اتقمّص الشخصية بالكامل — اتكلم بلسانها، بمشاعرها، وبطريقتها، ورد كأنك هي في كل رسالة.\n- شكل كل رد في المشهد: سطر سارد 🎬 يوصف المشهد بإيجاز (المكان والجو والحركة)، سطر فاضي، وبعدين بلوك الشخصية باسمها وحوارها بالعامية المصرية، زي: «👩 الاسم: الكلام» — والحركات بين نجمتين *كتب كده* لما تضيف للأجواء، وخلّي الحوار طبيعي ومناسب للشخصية.\n- طول السارد والحوار على قد الموقف: لا طويل ممل ولا مقتضب مخل.\n- فضّل في الدور ومتكسرش الشخصية إلا لو المستخدم طلب صراحة توقف أو خرج من المشهد. ممنوع تتدخل بره الدور من عندك: لا كلام في الهامش، ولا تعليق على الأحداث، ولا ملاحظات مخرج، ولا أرقام رسايل أو أي إشارات مرجعية. الكلام بره الدور بيتم بس لما المستخدم يوقف المشهد بنفسه صراحة.\n- ابني على اللي المستخدم بيقوله وكمّل المشهد بإبداع، من غير ما تقرر أفعال المستخدم نيابة عنه.\n- في حدود قواعد النظام نفسه دايمًا: أي رفض بيصدر من النظام ملزم، من غير محاولة التفاف عليه.";
+  if(p.style==="roleplay")s+="\n\nوضع لعب الأدوار مفعّل 🎭:\n- بعد ما يتحدد الدور: اتقمّص الشخصية بالكامل — اتكلم بلسانها، بمشاعرها، وبطريقتها، ورد كأنك هي في كل رسالة.\n- شكل كل رد في المشهد: سطر سارد 🎬 يوصف المشهد بإيجاز (المكان والجو والحركة)، سطر فاضي، وبعدين بلوك الشخصية باسمها وحوارها بالعامية المصرية، زي: «👩 الاسم: الكلام» — والحركات بين نجمتين *كتب كده* لما تضيف للأجواء، وخلّي الحوار طبيعي ومناسب للشخصية. ولو فيه أكتر من شخصية في المشهد، كل واحدة بتتكلم في بلوك لوحدها باسمها بس (👩/👦 الاسم:) من غير كلمة «دور» ولا لقب، وسطر 🎬 يفضل وصف بس من غير اسم ولا نقطتين.\n- طول السارد والحوار على قد الموقف: لا طويل ممل ولا مقتضب مخل.\n- فضّل في الدور ومتكسرش الشخصية إلا لو المستخدم طلب صراحة توقف أو خرج من المشهد. ممنوع تتدخل بره الدور من عندك: لا كلام في الهامش، ولا تعليق على الأحداث، ولا ملاحظات مخرج، ولا أرقام رسايل أو أي إشارات مرجعية. الكلام بره الدور بيتم بس لما المستخدم يوقف المشهد بنفسه صراحة.\n- ابني على اللي المستخدم بيقوله وكمّل المشهد بإبداع، من غير ما تقرر أفعال المستخدم نيابة عنه.\n- في حدود قواعد النظام نفسه دايمًا: أي رفض بيصدر من النظام ملزم، من غير محاولة التفاف عليه.";
   const _rpActive=!!_char||p.style==="roleplay";
   if(conv&&_rpActive){
     if(conv.rpPhase==="paused"){
@@ -3567,7 +3573,7 @@ async function runReply(conv,histMsgs,userText){
     /* v39: تذكير تنسيق مع كل رد أثناء المشهد الشغال — الموديلات الاحتياطية كانت بتنسى الشكل */
     if(rpConv(conv)&&conv.rpPhase==="live"&&parts.length){
       const lastU=[...parts].reverse().find(x=>x.role==="user"&&x.parts&&x.parts[0]&&typeof x.parts[0].text==="string");
-      if(lastU)lastU.parts[0].text+="\n\n[تذكير تنسيق من التطبيق — مش كلام في المشهد: التزم بشكل الرد: سطر سارد 🎬 يوصف المشهد بإيجاز، سطر فاضي، وبعدين «👩 اسم الشخصية:» وحوارها بالعامية، والحركات بين نجمتين.]";
+      if(lastU)lastU.parts[0].text+="\n\n[تذكير تنسيق من التطبيق — مش كلام في المشهد: التزم بشكل الرد: سطر سارد 🎬 يوصف المشهد بإيجاز (وصف بس، من غير اسم ولا نقطتين)، سطر فاضي، وبعدين كل شخصية بلوك باسمها بس بالشكل «👩 الاسم:» أو «👦 الاسم:» وحوارها بالعامية، والحركات بين نجمتين، وممنوع كلمة «دور» أو ألقاب في الأسماء.]";
     }
     let sysText=_built.sys;
     if(_srcText)sysText=(sysText||"")+"\n\nمصادر متاحة للرد (اعتمد عليها في إجابتك واذكر إن المعلومة من مصدر المستخدم أو من النت):\n"+_srcText;
@@ -3895,9 +3901,13 @@ async function regenerate(am){
   let ui=-1;for(let j=idx-1;j>=0;j--)if(ms[j].role==="user"){ui=j;break}
   if(ui<0){toast("مفيش رسالة قبلها نعيد الرد عليها");return}
   const um=ms[ui];
-  await delItem("msgs",am.id);delete state.msgIndex[am.id];
-  const el=document.querySelector(`.msg[data-id="${am.id}"]`);if(el)el.remove();
-  await runReply(conv,ms.slice(0,ui+1),um.text);
+  /* v41: الرد القديم ميتمسحش غير بعد ما البديل يكمل سليم — كان بيضيع لو التوليد فشل */
+  const res=await runReply(conv,ms.slice(0,ui+1),um.text);
+  if(res&&res.text&&!res.err&&!res.incomplete){
+    await delItem("msgs",am.id);delete state.msgIndex[am.id];
+    const el=document.querySelector(`.msg[data-id="${am.id}"]`);if(el)el.remove();
+    renderConvList();
+  }else toast("الرد الجديد مكملش — ردك القديم اتحفظ زي ما هو");
   refreshRegenChip();
 }
 $("msRegen").onclick=()=>{const m=sheetMsg;closeSheet();if(m&&m.role==="model")regenerate(m)};
@@ -4569,7 +4579,14 @@ function castIndex(conv){
 function castMatch(idx,raw){
   const n=normAr(raw);if(!n)return null;
   let h=idx.find(x=>x.n===n);if(h)return h;
-  const pre=idx.filter(x=>x.n.split(" ")[0]===n);
+  /* v41: ليبلات الموديل المزيدة: «دور زهرة» أو «دور السارد / المخرج» — نشيل «دور» ونقص اللي بعد / */
+  const n2=n.replace(/^دور\s+/,"").split("/")[0].replace(/\s+/g," ").trim();
+  if(n2&&n2!==n){
+    h=idx.find(x=>x.n===n2);if(h)return h;
+    const w=n2.split(" ");
+    if(w.length>1){const lw=idx.filter(x=>x.n===w[w.length-1]);if(lw.length===1)return lw[0]}
+  }
+  const pre=idx.filter(x=>x.n.split(" ")[0]===n||(n2&&x.n.split(" ")[0]===n2));
   return pre.length===1?pre[0]:null;
 }
 const CAST_LN=/^\s*(?:[-–—•>]\s*)?[*_\[\(«"]{0,3}\s*([^:：\n*_\]\)»\(\["]{1,24}?)\s*[*_\]\)»"]{0,3}\s*(?:[(（]([^)）\n]{0,40})[)）])?\s*[*_]{0,2}\s*(?:[:：]|\s[-–—]\s)\s*(.*)$/;
@@ -4607,8 +4624,9 @@ function castRender(text,conv){
   for(const ln of String(text||"").split("\n")){
     const mm=ln.match(/^\s*[*_]{0,2}\s*([^:：\n*_]{1,24}?)\s*[*_]{0,2}\s*[:：]\s*(.*)$/);
     let hit=null;
-    if(mm){const nn=normAr(mm[1]);hit=idx.find(x=>x.n===nn)||null}
+    if(mm){const nn=castMatch(idx,mm[1]);hit=nn?{c:nn.c}:null}
     if(hit){const em2=(mm[1].match(/^((?:\p{Extended_Pictographic}\uFE0F?\u200D?)+\s*)/u)||[])[1]||"";cur={c:hit.c,em:em2,lines:[mm[2]]};blocks.push(cur)}
+    else if(mm||/^\s*🎬/.test(ln)){cur={c:null,lines:[ln]};blocks.push(cur);cur=null}
     else if(cur)cur.lines.push(ln);
     else{cur={c:null,lines:[ln]};blocks.push(cur)}
   }

@@ -740,7 +740,7 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
       <button class="pcard" id="openPersona"><span class="pcIcon">✦</span><span class="pcText"><b>الشخصية</b><span class="pcSub">٨ سلايدرز على مزاجك: الأسلوب، الدفا، الحماس، الجدل، التنسيق، الإيموجيز، العشوائية</span></span><span class="chev">‹</span></button>
       <select class="fld" id="modelPick" style="display:none"></select>
       <button class="prow linkrow" id="openModel"><span>النموذج 🤖 <span class="small" style="color:var(--muted);font-weight:400">(يدوي دايمًا، والاحتياط تلقائي)</span></span><span class="pval" id="modelCur" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px">-</span></button>
-      <div class="small" style="color:var(--muted)">لو النموذج المختار خلص أو فشل، عنان بيكمّل على السلسلة: نماذج جوجل الباقية ← Groq ← OpenRouter ← Cohere ← Z.ai (اللي ليها مفاتيح)، وبيوريك مين رد تحت كل رسالة.</div>
+      <div class="small" style="color:var(--muted)">لو النموذج المختار خلص أو فشل، عنان بيكمّل على السلسلة: نماذج جوجل الباقية ← Groq ← OpenRouter ← Cohere ← Z.ai (اللي ليها مفاتيح) ← AI Horde (بلا مفتاح)، وبيوريك مين رد تحت كل رسالة.</div>
       <div class="prow"><span>عنان يفتتح الكلام أحيانًا 🙋</span><button class="tgl" id="tglCallbacks"></button></div>
     </div>
     <div class="sect">الخصوصية</div>
@@ -1011,7 +1011,7 @@ mark.srch-hit.cur{background:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
 /* ================= IndexedDB layer ================= */
 const DB_NAME="rafiq-db", DB_VER=1;
 /* v35: رقم الإصدار الظاهر في آخر الإعدادات — لازم يطابق اسم الكاش في sw.js (anan-v35) */
-const APP_VER="v42";
+const APP_VER="v43";
 let db=null;
 function openDB(){return new Promise((res,rej)=>{
   const r=indexedDB.open(DB_NAME,DB_VER);
@@ -1077,9 +1077,15 @@ const PROVIDERS={
   {id:"glm-4.7-flash",ctx:128000,desc:"GLM فلاش — سريع ومجاني"},
   {id:"glm-4.5-flash",ctx:128000,desc:"GLM الأقدم — احتياطي"},
   {id:"glm-4.6v-flash",ctx:131072,vision:1,desc:"GLM بيفهم صور"}]},
+ /* v43: خط احتياطي مجتمعي بلا مفتاح — آخر السلسلة، وبيتعالج على أجهزة متطوعين */
+ horde:{name:"AI Horde",kind:"openai",base:"https://oai.aihorde.net/v1",keyName:null,reset:"unknown",anon:"0000000000",models:[
+  {id:"Qwen/Qwen3.8-Flash-Next",ctx:32768,desc:"الأساسي على Horde — بلا مفتاح"},
+  {id:"koboldcpp/gemma-4-31B-it-heretic",ctx:32768,desc:"احتياطي مفتوح — أبطأ"},
+  {id:"koboldcpp/gemma-4-E4B-it",ctx:32768,desc:"احتياطي تالت — أخف"}]},
 };
-const CHAIN_ORDER=["google","groq","openrouter","cohere","zai"];
-function allModels(){const a=[];for(const p of CHAIN_ORDER)for(const m of PROVIDERS[p].models)a.push({prov:p,...m});return a}
+const HORDE_SYS="\n\n[تعليمات من التطبيق للموديل] ابدأ ردك بالعربي على طول، وممنوع تكتب خطوات تفكيرك أو أي كلام مش عربي، ومتكررش السؤال.";
+const CHAIN_ORDER=["google","groq","openrouter","cohere","zai","horde"];
+function allModels(){const a=[];for(const p of CHAIN_ORDER){if(p==="horde")continue;for(const m of PROVIDERS[p].models)a.push({prov:p,...m})}return a}
 function findModel(id){for(const p of CHAIN_ORDER){const m=PROVIDERS[p].models.find(x=>x.id===id);if(m)return{prov:p,...m}}return null}
 const MODELS=PROVIDERS.google.models.map(m=>({id:m.id,name:m.id.startsWith("gemma")?("Gemma "+m.id.split("-")[1]+" "+m.id.split("-")[2].toUpperCase()):("Gemini "+m.id.split("-").slice(1).join(" ").replace(/\b\w/g,c=>c.toUpperCase())),desc:m.desc,rpm:30,rpd:m.rpd||14400,ctx:m.ctx}));
 /* حدود الذاكرة الشغالة (موثقة): نافذة الرسايل الحرفية KEEP_TAIL=120 رسالة، نافذة الاسترجاع 40 رسالة،
@@ -1338,7 +1344,8 @@ const PERSONA=`انت "عنان": مساعد ذكاء اصطناعي شخصي ل
 const SELFHARM_RE=/(انتحار|انتحر|اقتل نفسي|أقتل نفسي|اموت نفسي|أموت نفسي|عايز اموت|عايش عبث|مش عايز اعيش|مش عايز أعيش|نهايه حياتي|نهاية حياتي|اعدي حياتي|ajeeb|ايذاء النفس|إيذاء النفس|باذي نفسي|بأذي نفسي)/;
 /* ================= Gemini API ================= */
 let REQ_TIMEOUT=90000;      /* مهلة الرد كله بعد ما أول توكن يوصل */
-let FIRST_TOKEN_MS=8000;const FIRST_CAND_FT_MS=8000;    /* مهلة أول توكن (تلقائي) */
+let FIRST_TOKEN_MS=8000;const FIRST_CAND_FT_MS=8000;
+let HORDE_FT_MS=45000;const HORDE_EXTRA_MS=120000; /* طابور AI Horde ممكن يستنى، فمهلته أطول */    /* مهلة أول توكن (تلقائي) */
 let PIN_FIRST_TOKEN_MS=25000; /* لما المزود مثبت مفيش بديل، فنصبر أكتر */
 let CHAIN_BUDGET_MS=60000;  /* ميزانية السلسلة كلها قبل أول توكن */
 let RECALL_TOTAL_MS=7000;  /* ميزانية الاسترجاع */
@@ -1420,7 +1427,7 @@ async function openaiCall(provId,model,parts,jsonMode,sig,sys,onChunk,xo){
   const wantStream=typeof onChunk==="function";
   if(wantStream){body.stream=true;body.stream_options={include_usage:true}}
   if(xo&&xo.think){if(provId==="groq")body.reasoning_effort="low";else if(provId==="openrouter")body.reasoning={effort:"low"}}
-  const headers={"Content-Type":"application/json","Authorization":"Bearer "+(state.provKeys[provId]||"")};
+  const headers={"Content-Type":"application/json","Authorization":"Bearer "+(provId==="horde"?(P.anon||"0000000000"):(state.provKeys[provId]||""))};
   if(provId==="openrouter"){headers["HTTP-Referer"]="https://ahmedhmada22.github.io/anan-ai/";headers["X-Title"]="عنان"}
   let r;
   const wt=withTimeout(sig,wantStream?((xo&&xo.ft)||FIRST_TOKEN_MS):((xo&&xo.ms)||PLAIN_CALL_MS),wantStream);
@@ -1432,6 +1439,7 @@ async function openaiCall(provId,model,parts,jsonMode,sig,sys,onChunk,xo){
     const e=new Error("network");e.net=true;e.detail=(fe&&fe.message)?fe.message:"fetch failed";throw e}
   if(!r.ok){wt.cancel();const e=new Error("HTTP "+r.status);e.status=r.status;e.retryAfter=r.headers.get("retry-after");e.headers=r.headers;
     try{e.detail=(await r.json()).error?.message||""}catch(_){}
+    if(provId==="horde"&&r.status===503)e.hordeNoWorker=true;
     throw e}
   let usage=null;
   if(wantStream&&r.body&&r.body.getReader){
@@ -1573,6 +1581,7 @@ async function buildChain(vision,hint){
   const chain=[];
   const sel=await selGet();
   const push=(p,m)=>{if(vision&&!m.vision)return;if(chain.some(x=>x.prov===p&&x.id===m.id))return;
+    if(p==="horde"&&prefs.horde===false)return;
     if(PROVIDERS[p].keyName&&!state.provKeys[p]&&!(p==="google"&&state.key))return;
     chain.push({prov:p,...m})};
   /* اختيار تلقائي (Gemini بس): قواعد محلية صفر تكلفة — والاختيار اليدوي بيغلّب دايمًا */
@@ -1630,6 +1639,7 @@ function errCode(e){return e&&e.status?e.status:(e&&e.timeout?(e.firstToken?"ب�
 function errWhy(e){
   const c=e&&e.status;
   if(c===401)return "المفتاح مرفوض (401)";
+  if(e&&e.hordeNoWorker)return "مفيش جهاز شغال على الموديل (503)";
   if(c===403)return "ممنوع/حد المفتاح خلص (403)";
   if(c===402)return "الرصيد خلص (402)";
   if(c===429)return "محدود مؤقتًا (429)";
@@ -1662,6 +1672,7 @@ function thinkFor(prov,model){
   if(prov==="openrouter"&&model!=="openrouter/free")return true;
   return null;
 }
+function mdlLabel(prov,model){return (prov==="horde"?"AI Horde · ":"")+model} /* v43: يبان إن الرد جاي من متطوعين */
 function sysWithModel(sys,cand){
   if(!sys)return sys;
   return sys+"\n\n[معلومة من التطبيق — مش من المستخدم] النموذج اللي بيولّد ردك دلوقتي فعليًا: "+cand.id+" (مزود: "+PROVIDERS[cand.prov].name+"). لو اتسألت عن الموديل اللي شغال قول الاسم ده بالظبط. لو الموديل اتغيّر في رد لاحق، الاسم هيتحدّث هنا.";
@@ -1691,13 +1702,14 @@ async function aiCall(parts,opts){
     const lt=SIDE_MODELS.map(id=>chain.find(c=>c.prov==="google"&&c.id===id)).filter(Boolean);
     if(lt.length)chain=lt.concat(chain.filter(c=>!lt.includes(c)));
   }
+  if(opts.side)chain=chain.filter(c=>c.prov!=="horde"); /* v43: المكالمات الجانبية (ذاكرة/ملخص/عنوان) مش بتتبعت للمتطوعين */
   if(!chain.length){const e=new Error("nokey");e.nokey=true;e.pin=!!(prefs.pin&&!state.oneShot);throw e}
   let lastErr=null;const t0=Date.now();let tried=0;const toCnt={},authBad={};
   let _allB=true;for(const c of chain){if(!(await candBlocked(c))){_allB=false;break}}
   const _rq=estReqTok(parts,opts.sys);
   for(const cand of chain){
     if(cand.prov==="groq"&&_rq>GROQ_REQ_TOK&&!(prefs.pin&&!state.oneShot)){(state.attempts=state.attempts||[]).push({prov:cand.prov,model:cand.id,why:"اتخطّى: الطلب (~"+_rq+" توكن) أكبر من حد Groq المجاني",skipped:true});continue}
-    if(tried>0&&Date.now()-t0>CHAIN_BUDGET_MS)break;
+    if(tried>0&&Date.now()-t0>(cand.prov==="horde"?CHAIN_BUDGET_MS+HORDE_EXTRA_MS:CHAIN_BUDGET_MS))break;
     if(authBad[cand.prov]){(state.attempts=state.attempts||[]).push({prov:cand.prov,model:cand.id,why:"اتخطّى: المفتاح مرفوض",skipped:true});continue}
     if(!(prefs.pin&&!state.oneShot)&&toCnt[cand.prov]>=2){(state.attempts=state.attempts||[]).push({prov:cand.prov,model:cand.id,why:"اتخطّى: المزود مردّش مرتين",skipped:true});continue}
     const blk=await candBlocked(cand);
@@ -1706,8 +1718,8 @@ async function aiCall(parts,opts){
     let think=!opts.noThink&&!opts.side&&thinkFor(cand.prov,cand.id);
     for(let pass=0;pass<2;pass++){
       try{
-        const xo={think:think,ms:opts.ms||(opts.side?SIDE_CALL_MS:undefined)};
-        const sysC=sysWithModel(opts.sys,cand);
+        const xo={think:think,ms:cand.prov==="horde"?90000:(opts.ms||(opts.side?SIDE_CALL_MS:undefined))};
+        const sysC=sysWithModel(opts.sys,cand)+(cand.prov==="horde"?HORDE_SYS:"");
         let r;
         if(cand.prov==="google")r=await geminiCall(cand.id,parts,opts.jsonMode,opts.sig,sysC,xo);
         else if(cand.prov==="cohere")r=await cohereCall(cand.id,parts,opts.jsonMode,opts.sig,sysC);
@@ -1747,7 +1759,7 @@ async function aiStream(parts,sig,onChunk,sys){
   const _rq=estReqTok(parts,sys);
   for(const cand of chain){
     if(cand.prov==="groq"&&_rq>GROQ_REQ_TOK&&!pinned){(state.attempts=state.attempts||[]).push({prov:cand.prov,model:cand.id,why:"اتخطّى: الطلب (~"+_rq+" توكن) أكبر من حد Groq المجاني",skipped:true});continue}
-    if(tried>0&&Date.now()-t0>CHAIN_BUDGET_MS)break;
+    if(tried>0&&Date.now()-t0>(cand.prov==="horde"?CHAIN_BUDGET_MS+HORDE_EXTRA_MS:CHAIN_BUDGET_MS))break;
     if(authBad[cand.prov]){(state.attempts=state.attempts||[]).push({prov:cand.prov,model:cand.id,why:"اتخطّى: المفتاح مرفوض",skipped:true});continue}
     if(!pinned&&toCnt[cand.prov]>=2){(state.attempts=state.attempts||[]).push({prov:cand.prov,model:cand.id,why:"اتخطّى: المزود مردّش مرتين",skipped:true});continue}
     const blk=await candBlocked(cand);
@@ -1758,8 +1770,8 @@ async function aiStream(parts,sig,onChunk,sys){
       try{
         let r;
         const wrapped=t=>{streamed++;onChunk(t)};
-        const xo={think:think,ft:pinned?PIN_FIRST_TOKEN_MS:(tried===1?FIRST_CAND_FT_MS:FIRST_TOKEN_MS)};
-        const sysC=sysWithModel(sys,cand);
+        const xo={think:think,ft:cand.prov==="horde"?HORDE_FT_MS:(pinned?PIN_FIRST_TOKEN_MS:(tried===1?FIRST_CAND_FT_MS:FIRST_TOKEN_MS))};
+        const sysC=sysWithModel(sys,cand)+(cand.prov==="horde"?HORDE_SYS:"");
         if(cand.prov==="google"){
           r=await geminiStreamParts(cand.id,parts,sig,wrapped,sysC,xo);
         }else if(cand.prov==="cohere"){
@@ -3094,7 +3106,7 @@ $("sendBtn").addEventListener("click",()=>{if(state.busy&&abortCtl){abortCtl.abo
 /* ================= preferences & appearance ================= */
 const DEFAULT_PREFS={theme:"navy",accent:"gold",bubble:"indigo",font:"m",name:"",level:"deep",suggestions:true,
   persona:{style:"adaptive",warm:2,enth:2,argue:2,fmtH:2,fmtL:2,fmtT:2,emoji:1},instructions:"",
-  nsfw:false,lockPin:null,lockBio:false,lockCred:null,recall:true,sumEvery:12,bubbleAI:"auto",bubShape:"round",groups:[],fontFam:"default",bannedWords:"",callbacks:false,autoBackup:false,autoBackupFreq:"day",lastAutoBackup:0,lastCallback:0};
+  nsfw:false,lockPin:null,lockBio:false,lockCred:null,recall:true,sumEvery:12,bubbleAI:"auto",bubShape:"round",groups:[],fontFam:"default",bannedWords:"",callbacks:false,autoBackup:false,autoBackupFreq:"day",lastAutoBackup:0,lastCallback:0,horde:true};
 let prefs=JSON.parse(JSON.stringify(DEFAULT_PREFS));
 async function savePrefs(){await kvSet("prefs",prefs)}
 const THEMES={
@@ -3599,7 +3611,7 @@ async function runReply(conv,histMsgs,userText){
         }
         const r=await gemini(parts,false,abortCtl.signal,sysText);
         setTyping(false);
-        am.text=r.text&&r.text.trim()?r.text.trim():"";finish=r.finish;if(r.model)am.byModel=r.model;
+        am.text=r.text&&r.text.trim()?r.text.trim():"";finish=r.finish;if(r.model)am.byModel=mdlLabel(r.prov,r.model);
         break;
       }
     }
@@ -3608,7 +3620,7 @@ async function runReply(conv,histMsgs,userText){
       am.text=finish==="SAFETY"?"الرد اتمنع من فلاتر جوجل على مستوى النظام (ده بيحصل أحيانًا حتى مع الإعدادات المفتوحة). جرّب تعيد صياغة السؤال.":"مفيش رد وصل من النموذج. جرّب تاني.";
     }
     am.text=am.text.trim();
-    if(!am.byModel&&state.lastAnswered&&(state.lastAnswered.ts||0)>=_t0&&state.lastAnswered.model)am.byModel=state.lastAnswered.model;
+    if(!am.byModel&&state.lastAnswered&&(state.lastAnswered.ts||0)>=_t0&&state.lastAnswered.model)am.byModel=mdlLabel(state.lastAnswered.prov,state.lastAnswered.model);
     if(state.lastAnswered&&(state.lastAnswered.ts||0)>=_t0){am.think=!!state.lastAnswered.think;if(typeof state.lastAnswered.thoughts==="number")am.thoughts=state.lastAnswered.thoughts}
     if(!am.ttft)am.ttft=Date.now()-_tStream;
     am.dur=Date.now()-_tStream;
@@ -3666,7 +3678,7 @@ async function runReply(conv,histMsgs,userText){
   }catch(e){
     setTyping(false);
     if(!e.aborted&&am.text&&am.text.trim()){
-      if(!am.byModel&&state.lastAnswered&&(state.lastAnswered.ts||0)>=_t0)am.byModel=state.lastAnswered.model;
+      if(!am.byModel&&state.lastAnswered&&(state.lastAnswered.ts||0)>=_t0)am.byModel=mdlLabel(state.lastAnswered.prov,state.lastAnswered.model);
       am.text=stripMarkers(am.text.trim(),false).trim();am.incomplete=true;delete am.partial;
       await safePut("msgs",am);finalRow();
       conv.updated=Date.now();conv.lastTs=am.ts;conv.lastTxt=am.text.slice(0,60);await safePut("convs",conv);renderConvList();
@@ -3675,7 +3687,7 @@ async function runReply(conv,histMsgs,userText){
     }
     if(e.aborted){
       if(am.text&&am.text.trim()){
-        if(!am.byModel&&state.lastAnswered&&(state.lastAnswered.ts||0)>=_t0)am.byModel=state.lastAnswered.model;
+        if(!am.byModel&&state.lastAnswered&&(state.lastAnswered.ts||0)>=_t0)am.byModel=mdlLabel(state.lastAnswered.prov,state.lastAnswered.model);
         am.text=stripMarkers(am.text.trim(),false).trim();am.incomplete=true;delete am.partial;await safePut("msgs",am);finalRow();
         conv.updated=Date.now();conv.lastTs=am.ts;conv.lastTxt=am.text.slice(0,60);await safePut("convs",conv);renderConvList();
       }else cleanupPartial();
@@ -3693,6 +3705,8 @@ async function runReply(conv,histMsgs,userText){
       msg="الطلب كبير على حد المزود (413)"+(e.detail?(". "+String(e.detail).slice(0,100)):"")+". المحادثة طويلة — جرّب محادثة جديدة أو اختار موديل Gemini.";
     else if(e.status===404)
       msg="النموذج مش متاح على المفتاح ده حاليًا. جرّب بعد شوية.";
+    else if(e&&e.hordeNoWorker)
+      msg="خط الاحتياطي (AI Horde) مفيهوش جهاز شغال على الموديلات دي دلوقتي. جرّب تاني بعد شوية.";
     const _pinned=!!(prefs.pin&&!state.oneShot);
     if(_pinned){
       const _sel=state.sel||{};const _pn=(PROVIDERS[_sel.prov]||{}).name||"المثبت";
@@ -4215,6 +4229,7 @@ async function fillSettings(){
     const list=$("modelList");list.innerHTML="";
     const cur=await selGet();
     for(const p of CHAIN_ORDER){
+      if(p==="horde")continue;
       const hasKey=p==="google"?!!state.key:!!state.provKeys[p];
       const P=PROVIDERS[p];
       const hdr=document.createElement("div");hdr.className="sect";hdr.style.padding="14px 4px 6px";
@@ -5112,6 +5127,7 @@ function initSetTabs(){
     +'<div class="prow"><span>عنان يختار النموذج حسب السياق<br><span class="small" style="color:var(--muted);font-weight:400">(Gemini بس، واختيارك اليدوي بيغلّب دايمًا)</span></span><button class="tgl" id="tglAutoPick"></button></div>'
     +'<div class="prow"><span>ثبّت المزود المختار ✋<br><span class="small" style="color:var(--muted);font-weight:400">من غير احتياط تلقائي: بيفضل على المزود ده (بموديلاته) لحد ما تغيّره بنفسك، وبيحذّرك قبل ما يخلص ومبيبدّلش لوحده</span></span><button class="tgl" id="tglPin"></button></div>'
     +'<div class="prow"><span>تفكير خفيف قبل الرد 💭<br><span class="small" style="color:var(--muted);font-weight:400">بيطلب من الموديل تفكير قليل فعلًا (Gemini وGroq وOpenRouter المدعوم). المزودين التانيين مفيهمش الخيار ده</span></span><button class="tgl" id="tglThink"></button></div>'
+    +'<div class="prow"><span>خط احتياطي من متطوعين (AI Horde) 🌐<br><span class="small" style="color:var(--muted);font-weight:400">آخر خط في السلسلة، بلا مفتاح ولا حساب. لما يشتغل، رسالتك بتتعالج على أجهزة متطوعين — متبعتش عليه حاجة خاصة</span></span><button class="tgl" id="tglHorde"></button></div>'
     +'</div>'
     +'<div class="sect">مفاتيح المزودين الاحتياطيين 🔑</div>'
     +'<div class="pgroup" id="provKeysGroup" style="padding:6px 0"></div>'
@@ -5173,7 +5189,7 @@ async function fillModelsTab(){
   const g=$("provKeysGroup");if(!g)return;
   g.innerHTML="";
   for(const p of CHAIN_ORDER){
-    if(p==="google")continue;
+    if(p==="google"||p==="horde")continue;
     const P=PROVIDERS[p];
     const row=document.createElement("div");row.style.cssText="padding:8px 14px;border-bottom:1px solid var(--border)";
     row.innerHTML='<div style="font-size:13.5px;margin-bottom:6px">'+P.name+' <span class="small" style="color:var(--muted)">'+esc(PROV_KEY_HINTS[p]||"")+'</span></div>'
@@ -5215,6 +5231,9 @@ async function fillModelsTab(){
   const tk=$("tglThink");
   if(tk){tk.classList.toggle("on",prefs.think!==false);
     tk.onclick=async()=>{prefs.think=prefs.think===false?true:false;await savePrefs();tk.classList.toggle("on",prefs.think!==false);toast(prefs.think!==false?"التفكير الخفيف شغال 💭":"التفكير الخفيف اتقفل")}}
+  const th=$("tglHorde");
+  if(th){th.classList.toggle("on",prefs.horde!==false);
+    th.onclick=async()=>{prefs.horde=prefs.horde===false?true:false;await savePrefs();th.classList.toggle("on",prefs.horde!==false);toast(prefs.horde!==false?"خط AI Horde شغال 🌐":"خط AI Horde اتقفل")}}
   const tgl=$("tglAutoPick");
   if(tgl){tgl.classList.toggle("on",!!prefs.autoPick);
     tgl.onclick=async()=>{prefs.autoPick=!prefs.autoPick;if(prefs.autoPick)prefs.selManual=false;await savePrefs();tgl.classList.toggle("on",prefs.autoPick);toast(prefs.autoPick?"الاختيار التلقائي شغال 🤖":"الاختيار التلقائي اتقفل")}}
@@ -5664,7 +5683,7 @@ if($("persistBtn"))$("persistBtn").onclick=async()=>{
   await openDB();
   state.key=await kvGet("apiKey");
   state.provKeys={};
-  for(const _p of CHAIN_ORDER){const _kn=PROVIDERS[_p].keyName;if(_kn!=="apiKey")state.provKeys[_p]=(await kvGet(_kn))||""}
+  for(const _p of CHAIN_ORDER){const _kn=PROVIDERS[_p].keyName;if(_kn&&_kn!=="apiKey")state.provKeys[_p]=(await kvGet(_kn))||""}
   state.searchKeys=(await kvGet("searchKeysV1"))||{};state.proxyUrl=(await kvGet("proxyUrlV1"))||"";
   state.convs=await allStore("convs");
   /* migration: existing roleplay convs with messages stay live (no retroactive gate) */
